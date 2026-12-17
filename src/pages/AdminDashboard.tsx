@@ -1,20 +1,92 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import api from "../service/api";
+import { useAuth } from "../hooks/useAuth";
 import UploadVideo from "./UploadVideo";
 import AddExamPaper from "./AddExamPaper";
 import LanguageSwitcher from "../components/LanguageSwitcher";
+import { BrandMark, CloseIcon, MenuIcon } from "../components/landing/Icons";
+
+interface PaymentEntry {
+  installmentNumber?: number;
+  amount: number;
+  paidDate?: string;
+  status: string;
+}
+
+interface StudentUser {
+  _id?: string;
+  name?: string;
+  email?: string;
+  phoneNumber?: string;
+  approved?: boolean;
+}
+
+interface StudentRecord {
+  _id: string;
+  studentId?: string;
+  nicNumber?: string;
+  address?: string;
+  totalFee?: number;
+  remainingBalance?: number;
+  paymentStatus?: string;
+  paymentHistory?: PaymentEntry[];
+  paidInstallments?: number;
+  examDate?: string;
+  practicalStartDate?: string;
+  userId?: StudentUser;
+}
+
+type AdminTab = "students" | "trainingStudents" | "addVideo" | "addExam";
+
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (typeof err === "object" && err !== null && "response" in err) {
+    const resp = (err as { response?: { data?: { message?: string } } }).response;
+    if (resp?.data?.message) return resp.data.message;
+  }
+  return fallback;
+}
+
+function getInitials(name?: string): string {
+  if (!name) return "S";
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || "")
+    .join("");
+}
+
+function getPaymentBadgeClasses(status?: string): string {
+  switch (status) {
+    case "COMPLETED":
+    case "PAID":
+      return "bg-emerald-50 text-emerald-700 border-emerald-200";
+    case "PARTIAL":
+      return "bg-sky-50 text-sky-700 border-sky-200";
+    default:
+      return "bg-amber-50 text-amber-700 border-amber-200";
+  }
+}
 
 export default function AdminDashboard() {
   const { t } = useTranslation();
-  const [adminTab, setAdminTab] = useState<
-    "students" | "addVideo" | "addExam" | "trainingStudents"
-  >("students");
+  const navigate = useNavigate();
+  const { user, setUser } = useAuth();
+
+  const [adminTab, setAdminTab] = useState<AdminTab>("students");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // Overview KPI stats
+  const [videoCount, setVideoCount] = useState<number | null>(null);
+  const [examCount, setExamCount] = useState<number | null>(null);
 
   // Search States (for students)
   const [searchQuery, setSearchQuery] = useState("");
-  const [studentData, setStudentData] = useState<any>(null);
+  const [studentData, setStudentData] = useState<StudentRecord | null>(null);
   const [searchError, setSearchError] = useState("");
+  const [searching, setSearching] = useState(false);
 
   // Course Fee & Custom Payment States
   const [initTotalFee, setInitTotalFee] = useState<number>(0);
@@ -28,12 +100,60 @@ export default function AdminDashboard() {
   const [loadingApprove, setLoadingApprove] = useState(false);
 
   // Training Students State
-  const [trainingStudents, setTrainingStudents] = useState<any[]>([]);
+  const [trainingStudents, setTrainingStudents] = useState<StudentRecord[]>([]);
   const [loadingTraining, setLoadingTraining] = useState(false);
+  const [traineeFilter, setTraineeFilter] = useState("");
 
-  const handleStudentSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!searchQuery.trim()) return;
+  const fetchOverviewCounts = useCallback(() => {
+    api
+      .get("/videos/get-all?page=1&limit=1")
+      .then((res) => {
+        const count =
+          typeof res.data?.totalDataCount === "number"
+            ? res.data.totalDataCount
+            : (res.data?.data?.length ?? 0);
+        setVideoCount(count);
+      })
+      .catch(() => setVideoCount(null));
+
+    api
+      .get("/exams/papers?page=1&limit=1")
+      .then((res) => {
+        const count =
+          typeof res.data?.totalDataCount === "number"
+            ? res.data.totalDataCount
+            : (res.data?.data?.length ?? 0);
+        setExamCount(count);
+      })
+      .catch(() => setExamCount(null));
+  }, []);
+
+  const fetchTrainingStudents = useCallback(() => {
+    setLoadingTraining(true);
+    api
+      .get("/admin/training-eligible")
+      .then((res) => setTrainingStudents(res.data?.data || []))
+      .catch((err) => console.error("Error fetching training students:", err))
+      .finally(() => setLoadingTraining(false));
+  }, []);
+
+  useEffect(() => {
+    fetchTrainingStudents();
+    fetchOverviewCounts();
+  }, [fetchTrainingStudents, fetchOverviewCounts]);
+
+  useEffect(() => {
+    if (adminTab === "trainingStudents") {
+      fetchTrainingStudents();
+    } else if (adminTab === "students") {
+      fetchOverviewCounts();
+    }
+  }, [adminTab, fetchTrainingStudents, fetchOverviewCounts]);
+
+  const executeStudentSearch = async (query: string) => {
+    const trimmed = query.trim();
+    if (!trimmed) return;
+    setSearching(true);
     setSearchError("");
     setStudentData(null);
     setPaymentSuccess("");
@@ -42,14 +162,27 @@ export default function AdminDashboard() {
 
     try {
       const res = await api.get(
-        `/admin/search-student?query=${searchQuery.trim()}`
+        `/admin/search-student?query=${encodeURIComponent(trimmed)}`
       );
       setStudentData(res.data.data);
-    } catch (err: any) {
-      setSearchError(
-        err.response?.data?.message || t("admin.students.notFound")
-      );
+    } catch (err: unknown) {
+      setSearchError(getErrorMessage(err, t("admin.students.notFound")));
+    } finally {
+      setSearching(false);
     }
+  };
+
+  const handleStudentSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeStudentSearch(searchQuery);
+  };
+
+  const handleInspectTrainee = (student: StudentRecord) => {
+    const targetQuery = student.studentId || student.nicNumber || "";
+    if (!targetQuery) return;
+    setSearchQuery(targetQuery);
+    setAdminTab("students");
+    void executeStudentSearch(targetQuery);
   };
 
   const handleClearSearch = () => {
@@ -72,11 +205,10 @@ export default function AdminDashboard() {
     try {
       await api.post(`/admin/approve/${studentData.userId._id}`, {});
       setApproveSuccess(t("admin.students.approveSuccess"));
-      setStudentData((prev: any) => ({
-        ...prev,
-        userId: { ...prev.userId, approved: true },
-      }));
-    } catch (err) {
+      setStudentData((prev) =>
+        prev ? { ...prev, userId: { ...prev.userId, approved: true } } : prev
+      );
+    } catch {
       alert(t("admin.students.approveFailed"));
     } finally {
       setLoadingApprove(false);
@@ -94,17 +226,20 @@ export default function AdminDashboard() {
         totalFee: initTotalFee,
       });
       setPaymentSuccess(t("admin.students.feeSetSuccess"));
-      setStudentData((prev: any) => ({
-        ...prev,
-        totalFee: res.data.data.totalFee,
-        remainingBalance: res.data.data.remainingBalance,
-        paymentHistory: res.data.data.paymentHistory,
-        paymentStatus: res.data.data.paymentStatus,
-      }));
-    } catch (err: any) {
-      alert(
-        err.response?.data?.message || t("admin.students.feeSetFailed")
+      setStudentData((prev) =>
+        prev
+          ? {
+              ...prev,
+              totalFee: res.data.data.totalFee,
+              remainingBalance: res.data.data.remainingBalance,
+              paymentHistory: res.data.data.paymentHistory,
+              paymentStatus: res.data.data.paymentStatus,
+            }
+          : prev
       );
+      setInitTotalFee(0);
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, t("admin.students.feeSetFailed")));
     }
   };
 
@@ -120,21 +255,25 @@ export default function AdminDashboard() {
       });
 
       setPaymentSuccess(
-        t("admin.students.paymentAdded", { amount: customPayAmount.toLocaleString() })
+        t("admin.students.paymentAdded", {
+          amount: customPayAmount.toLocaleString(),
+        })
       );
-      setStudentData((prev: any) => ({
-        ...prev,
-        totalFee: res.data.data.totalFee,
-        remainingBalance: res.data.data.remainingBalance,
-        paymentHistory: res.data.data.paymentHistory,
-        paymentStatus: res.data.data.paymentStatus,
-        paidInstallments: res.data.data.paidInstallments,
-      }));
+      setStudentData((prev) =>
+        prev
+          ? {
+              ...prev,
+              totalFee: res.data.data.totalFee,
+              remainingBalance: res.data.data.remainingBalance,
+              paymentHistory: res.data.data.paymentHistory,
+              paymentStatus: res.data.data.paymentStatus,
+              paidInstallments: res.data.data.paidInstallments,
+            }
+          : prev
+      );
       setCustomPayAmount(0);
-    } catch (err: any) {
-      alert(
-        err.response?.data?.message || t("admin.students.paymentFailed")
-      );
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, t("admin.students.paymentFailed")));
     }
   };
 
@@ -150,608 +289,1090 @@ export default function AdminDashboard() {
       });
 
       setExamDateSuccess(t("admin.students.examDateSuccess"));
-      setStudentData((prev: any) => ({
-        ...prev,
-        examDate: res.data.data.examDate,
-        practicalStartDate: res.data.data.practicalStartDate,
-      }));
+      setStudentData((prev) =>
+        prev
+          ? {
+              ...prev,
+              examDate: res.data.data.examDate,
+              practicalStartDate: res.data.data.practicalStartDate,
+            }
+          : prev
+      );
       setNewExamDate("");
       fetchTrainingStudents();
-    } catch (err) {
+    } catch {
       alert(t("admin.students.examDateFailed"));
     }
   };
 
-  const fetchTrainingStudents = () => {
-    setLoadingTraining(true);
-    api
-      .get("/admin/training-eligible")
-      .then((res) => setTrainingStudents(res.data.data || []))
-      .catch((err) => console.error("Error fetching training students:", err))
-      .finally(() => setLoadingTraining(false));
-  };
-
-  useEffect(() => {
-    fetchTrainingStudents();
-  }, []);
-
-  useEffect(() => {
-    if (adminTab === "trainingStudents") {
-      fetchTrainingStudents();
-    }
-  }, [adminTab]);
-
   const handleLogout = () => {
+    localStorage.removeItem("ACCESS_TOKEN");
+    localStorage.removeItem("REFRESH_TOKEN");
     localStorage.removeItem("jwtToken");
     localStorage.removeItem("refreshToken");
-    window.location.href = "/login";
+    setUser(null);
+    navigate("/login", { replace: true });
+  };
+
+  const filteredTrainees = trainingStudents.filter((student) => {
+    const q = traineeFilter.trim().toLowerCase();
+    if (!q) return true;
+    return [
+      student.studentId,
+      student.userId?.name,
+      student.nicNumber,
+      student.userId?.phoneNumber,
+    ].some((field) => field?.toLowerCase().includes(q));
+  });
+
+  const navItems: { id: AdminTab; label: string; icon: React.ReactNode; badge?: number }[] = [
+    {
+      id: "students",
+      label: t("admin.tabs.students"),
+      icon: (
+        <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+      ),
+    },
+    {
+      id: "trainingStudents",
+      label: t("admin.tabs.trainingStudents"),
+      badge: trainingStudents.length > 0 ? trainingStudents.length : undefined,
+      icon: (
+        <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M19 17h2v-5l-2.4-5.4A2 2 0 0 0 16.8 5H7.2a2 2 0 0 0-1.8 1.6L3 12v5h2" />
+          <path d="M5 17h14" />
+          <circle cx="7.5" cy="17" r="2" />
+          <circle cx="16.5" cy="17" r="2" />
+        </svg>
+      ),
+    },
+    {
+      id: "addVideo",
+      label: t("admin.tabs.addVideo"),
+      icon: (
+        <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="2" y="5" width="15" height="14" rx="2" />
+          <path d="m17 10 5-3v10l-5-3Z" />
+        </svg>
+      ),
+    },
+    {
+      id: "addExam",
+      label: t("admin.tabs.addExam"),
+      icon: (
+        <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+          <path d="M14 2v6h6" />
+          <path d="m9 15 2 2 4-4" />
+        </svg>
+      ),
+    },
+  ];
+
+  const totalFee = studentData?.totalFee || 0;
+  const remainingBalance =
+    studentData?.remainingBalance !== undefined
+      ? studentData.remainingBalance
+      : totalFee;
+  const amountPaid = Math.max(0, totalFee - remainingBalance);
+  const paidPercent =
+    totalFee > 0 ? Math.min(100, Math.round((amountPaid / totalFee) * 100)) : 0;
+
+  const currentTabTitle =
+    adminTab === "students"
+      ? t("admin.students.title")
+      : adminTab === "trainingStudents"
+      ? t("admin.training.title")
+      : adminTab === "addVideo"
+      ? t("admin.uploadVideo.title")
+      : t("admin.addExam.title");
+
+  const currentTabSubtitle =
+    adminTab === "students"
+      ? t("admin.students.subtitle")
+      : adminTab === "trainingStudents"
+      ? t("admin.training.subtitle")
+      : adminTab === "addVideo"
+      ? t("admin.uploadVideo.subtitle")
+      : t("admin.addExam.subtitle");
+
+  const selectTab = (tab: AdminTab) => {
+    setAdminTab(tab);
+    setSidebarOpen(false);
   };
 
   return (
-    <div className="flex h-screen bg-gray-50 font-sans">
-      {/* Admin Sidebar */}
-      <div className="w-64 bg-slate-900 text-white flex flex-col justify-between p-6 shadow-xl">
-        <div>
-          <div className="flex items-center space-x-2 mb-6 justify-center">
-            <span className="text-2xl">👑</span>
-            <h2 className="text-xl font-bold tracking-wider text-slate-100">
-              {t("admin.panelTitle")}
-            </h2>
-          </div>
-          <div className="flex justify-center mb-6">
-            <LanguageSwitcher variant="dark" />
-          </div>
-          <nav className="space-y-2">
-            <button
-              onClick={() => setAdminTab("students")}
-              className={`w-full flex items-center space-x-3 py-3 px-4 rounded-xl text-sm font-medium transition-all ${
-                adminTab === "students"
-                  ? "bg-slate-800 text-amber-400 font-semibold shadow-lg"
-                  : "text-slate-300 hover:bg-slate-800"
-              }`}
-            >
-              <span>🧑‍🎓</span> <span>{t("admin.tabs.students")}</span>
-            </button>
-            <button
-              onClick={() => setAdminTab("trainingStudents")}
-              className={`w-full flex items-center space-x-3 py-3 px-4 rounded-xl text-sm font-medium transition-all ${
-                adminTab === "trainingStudents"
-                  ? "bg-slate-800 text-amber-400 font-semibold shadow-lg"
-                  : "text-slate-300 hover:bg-slate-800"
-              }`}
-            >
-              <span>🚗</span> <span>{t("admin.tabs.trainingStudents")}</span>
-              {trainingStudents.length > 0 && (
-                <span className="ml-auto bg-red-500 text-white font-bold text-[10px] px-2 py-0.5 rounded-full animate-pulse">
-                  {trainingStudents.length}
-                </span>
-              )}
-            </button>
-            <button
-              onClick={() => setAdminTab("addVideo")}
-              className={`w-full flex items-center space-x-3 py-3 px-4 rounded-xl text-sm font-medium transition-all ${
-                adminTab === "addVideo"
-                  ? "bg-slate-800 text-amber-400 font-semibold shadow-lg"
-                  : "text-slate-300 hover:bg-slate-800"
-              }`}
-            >
-              <span>📹</span> <span>{t("admin.tabs.addVideo")}</span>
-            </button>
-            <button
-              onClick={() => setAdminTab("addExam")}
-              className={`w-full flex items-center space-x-3 py-3 px-4 rounded-xl text-sm font-medium transition-all ${
-                adminTab === "addExam"
-                  ? "bg-slate-800 text-amber-400 font-semibold shadow-lg"
-                  : "text-slate-300 hover:bg-slate-800"
-              }`}
-            >
-              <span>📝</span> <span>{t("admin.tabs.addExam")}</span>
-            </button>
-          </nav>
-        </div>
-        <button
-          onClick={handleLogout}
-          className="w-full bg-red-600 hover:bg-red-700 py-3 rounded-xl text-center text-sm font-semibold transition shadow-md"
-        >
-          {t("common.logout")}
-        </button>
-      </div>
+    <div className="min-h-screen flex bg-canvas text-ink font-sans">
+      {/* Mobile Sidebar Backdrop */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-forest-950/60 backdrop-blur-xs lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col overflow-y-auto p-8">
-        {/* ── 🧑‍🎓 MANAGE STUDENTS TAB ── */}
-        {adminTab === "students" && (
-          <div>
-            <div className="mb-6">
-              <h1 className="text-3xl font-extrabold text-gray-900">
-                {t("admin.students.title")}
-              </h1>
-              <p className="text-gray-500 text-sm mt-1">
-                {t("admin.students.subtitle")}
-              </p>
+      {/* ── SIDEBAR ── */}
+      <aside
+        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-[272px] shrink-0 bg-forest-950 text-white border-r border-white/10 flex flex-col justify-between transition-transform duration-300 ease-out ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        }`}
+      >
+        <div className="p-5 flex flex-col flex-1 min-h-0">
+          {/* Brand Header */}
+          <div className="flex items-center justify-between px-1 pb-6 border-b border-white/10">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-brand-500/20 border border-brand-400/35 text-brand-400 flex items-center justify-center shrink-0">
+                <BrandMark className="w-5 h-5" />
+              </div>
+              <div className="leading-none min-w-0">
+                <div className="font-display text-lg font-extrabold tracking-tight text-white truncate">
+                  {t("common.brandName")}
+                </div>
+                <div className="text-[10px] font-semibold tracking-[0.16em] uppercase text-brand-400 mt-1 truncate">
+                  {t("admin.panelTitle")}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              aria-label={t("common.close")}
+              className="lg:hidden w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
+            >
+              <CloseIcon className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Navigation */}
+          <nav className="mt-6 space-y-1.5 flex-1 overflow-y-auto">
+            {navItems.map((item) => {
+              const active = adminTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => selectTab(item.id)}
+                  className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-[13px] font-medium transition-all cursor-pointer whitespace-nowrap ${
+                    active
+                      ? "bg-brand-500/18 text-brand-400 border border-brand-400/30 shadow-xs"
+                      : "text-white/70 border border-transparent hover:text-white hover:bg-white/[0.06]"
+                  }`}
+                >
+                  <span className={active ? "text-brand-400" : "text-white/50"}>
+                    {item.icon}
+                  </span>
+                  <span className="truncate">{item.label}</span>
+                  {item.badge !== undefined && (
+                    <span
+                      className={`ml-auto px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums shrink-0 ${
+                        active
+                          ? "bg-brand-400 text-forest-950"
+                          : "bg-amber-400/20 text-amber-300 border border-amber-400/30"
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Bottom User & Actions */}
+          <div className="pt-4 border-t border-white/10 space-y-3">
+            <button
+              type="button"
+              onClick={() => navigate("/home")}
+              className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-medium text-white/65 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+            >
+              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                <polyline points="15 3 21 3 21 9" />
+                <line x1="10" y1="14" x2="21" y2="3" />
+              </svg>
+              <span className="truncate">{t("admin.viewSite")}</span>
+            </button>
+
+            <div className="flex items-center gap-3 p-3 rounded-2xl bg-white/[0.05] border border-white/10">
+              <div className="w-9 h-9 rounded-xl bg-brand-400/20 border border-brand-400/30 text-brand-400 font-display font-bold text-xs flex items-center justify-center shrink-0">
+                {getInitials(user?.name || "Admin")}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-semibold text-white truncate">
+                  {user?.name || t("admin.defaultAdminName")}
+                </div>
+                <div className="text-[11px] text-white/50 truncate">
+                  {t("admin.adminRole")}
+                </div>
+              </div>
             </div>
 
-            {/* Search Input Group */}
-            <form
-              onSubmit={handleStudentSearch}
-              className="flex space-x-3 max-w-xl mb-8"
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-semibold text-red-300 bg-red-500/10 hover:bg-red-500/20 border border-red-400/20 transition-colors cursor-pointer"
             >
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t("admin.students.searchPlaceholder")}
-                className="flex-1 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-slate-800 text-xs bg-white shadow-sm"
-              />
-              <button
-                type="submit"
-                className="bg-slate-800 hover:bg-slate-900 text-white px-6 py-3 rounded-xl text-xs font-semibold transition shadow-md"
-              >
-                {t("common.search")}
-              </button>
-              {(studentData || searchQuery || searchError) && (
-                <button
-                  type="button"
-                  onClick={handleClearSearch}
-                  className="bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-800 px-4 py-3 rounded-xl text-xs font-semibold transition shadow-sm border border-gray-200 flex items-center gap-1.5"
-                >
-                  <span>✕</span> {t("common.clear")}
-                </button>
-              )}
-            </form>
+              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              {t("common.logout")}
+            </button>
+          </div>
+        </div>
+      </aside>
 
-            {searchError && (
-              <div className="text-red-600 text-xs font-semibold bg-red-50 border border-red-200 p-3 rounded-xl mb-4 inline-block">
-                {searchError}
+      {/* ── MAIN WORKSPACE ── */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Sticky Top Header */}
+        <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-lg border-b border-slate-200/80 px-5 sm:px-8 h-[72px] flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              aria-label={t("admin.toggleSidebar")}
+              className="lg:hidden w-9 h-9 rounded-xl border border-slate-200 bg-white text-ink flex items-center justify-center shrink-0 cursor-pointer"
+            >
+              <MenuIcon className="w-5 h-5" />
+            </button>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-[11px] font-medium text-slate-400">
+                <span>{t("admin.breadcrumb")}</span>
+                <span>/</span>
+                <span className="text-brand-700 font-semibold truncate">
+                  {navItems.find((n) => n.id === adminTab)?.label}
+                </span>
               </div>
-            )}
+              <h1 className="font-display text-base sm:text-lg font-bold text-ink tracking-tight truncate">
+                {currentTabTitle}
+              </h1>
+            </div>
+          </div>
 
-            {/* Main Student Console Wrapper */}
-            {studentData && (
-              <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
-                {/* Left Column: Student Profile Details */}
-                <div className="xl:col-span-2 space-y-6">
-                  <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-                    <div className="flex justify-between items-center border-b pb-3 mb-5">
-                      <h3 className="text-sm font-bold text-gray-800 flex items-center space-x-2">
-                        <span>📋</span>{" "}
-                        <span>
-                          {t("admin.students.profileDetails", {
-                            id: studentData.studentId || t("admin.students.noId"),
-                          })}
-                        </span>
-                      </h3>
-                      <span
-                        className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold ${
-                          studentData.userId?.approved
-                            ? "bg-green-50 text-green-700 border border-green-200"
-                            : "bg-amber-50 text-amber-700 border border-amber-200"
-                        }`}
+          <div className="flex items-center gap-3 shrink-0">
+            <LanguageSwitcher variant="light" />
+          </div>
+        </header>
+
+        {/* Scrollable Content */}
+        <main className="flex-1 p-5 sm:p-8 max-w-[1400px] w-full mx-auto space-y-6">
+          {/* Page Intro Description */}
+          <p className="text-sm text-slate-500 max-w-3xl -mt-1">
+            {currentTabSubtitle}
+          </p>
+
+          {/* Overview KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <button
+              type="button"
+              onClick={() => selectTab("trainingStudents")}
+              className={`text-left p-5 rounded-2xl bg-white border transition-all cursor-pointer flex items-start justify-between gap-4 ${
+                adminTab === "trainingStudents"
+                  ? "border-brand-600/40 ring-2 ring-brand-600/10 shadow-sm"
+                  : "border-slate-200/85 hover:border-brand-600/35 hover:shadow-md hover:shadow-forest-900/5"
+              }`}
+            >
+              <div>
+                <div className="text-xs font-semibold text-slate-500">
+                  {t("admin.kpi.eligibleTrainees")}
+                </div>
+                <div className="font-display text-3xl font-extrabold text-forest-900 mt-1.5 tabular-nums">
+                  {trainingStudents.length}
+                </div>
+                <div className="text-[11px] text-slate-400 mt-1">
+                  {t("admin.kpi.eligibleHint")}
+                </div>
+              </div>
+              <div className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200/80 text-brand-700 flex items-center justify-center shrink-0">
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M19 17h2v-5l-2.4-5.4A2 2 0 0 0 16.8 5H7.2a2 2 0 0 0-1.8 1.6L3 12v5h2" />
+                  <path d="M5 17h14" />
+                  <circle cx="7.5" cy="17" r="2" />
+                  <circle cx="16.5" cy="17" r="2" />
+                </svg>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => selectTab("addVideo")}
+              className={`text-left p-5 rounded-2xl bg-white border transition-all cursor-pointer flex items-start justify-between gap-4 ${
+                adminTab === "addVideo"
+                  ? "border-brand-600/40 ring-2 ring-brand-600/10 shadow-sm"
+                  : "border-slate-200/85 hover:border-brand-600/35 hover:shadow-md hover:shadow-forest-900/5"
+              }`}
+            >
+              <div>
+                <div className="text-xs font-semibold text-slate-500">
+                  {t("admin.kpi.videosCount")}
+                </div>
+                <div className="font-display text-3xl font-extrabold text-forest-900 mt-1.5 tabular-nums">
+                  {videoCount === null ? "—" : videoCount}
+                </div>
+                <div className="text-[11px] text-slate-400 mt-1">
+                  {t("admin.kpi.videosHint")}
+                </div>
+              </div>
+              <div className="w-11 h-11 rounded-2xl bg-sky-50 border border-sky-200/80 text-sky-700 flex items-center justify-center shrink-0">
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="2" y="5" width="15" height="14" rx="2" />
+                  <path d="m17 10 5-3v10l-5-3Z" />
+                </svg>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => selectTab("addExam")}
+              className={`text-left p-5 rounded-2xl bg-white border transition-all cursor-pointer flex items-start justify-between gap-4 ${
+                adminTab === "addExam"
+                  ? "border-brand-600/40 ring-2 ring-brand-600/10 shadow-sm"
+                  : "border-slate-200/85 hover:border-brand-600/35 hover:shadow-md hover:shadow-forest-900/5"
+              }`}
+            >
+              <div>
+                <div className="text-xs font-semibold text-slate-500">
+                  {t("admin.kpi.examsCount")}
+                </div>
+                <div className="font-display text-3xl font-extrabold text-forest-900 mt-1.5 tabular-nums">
+                  {examCount === null ? "—" : examCount}
+                </div>
+                <div className="text-[11px] text-slate-400 mt-1">
+                  {t("admin.kpi.examsHint")}
+                </div>
+              </div>
+              <div className="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200/80 text-amber-700 flex items-center justify-center shrink-0">
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+                  <path d="M14 2v6h6" />
+                  <path d="m9 15 2 2 4-4" />
+                </svg>
+              </div>
+            </button>
+          </div>
+
+          {/* ── MANAGE STUDENTS TAB ── */}
+          {adminTab === "students" && (
+            <div className="space-y-6">
+              {/* Elevated Search Console */}
+              <div className="bg-white rounded-3xl border border-slate-200/85 p-5 sm:p-6 shadow-[0_2px_12px_rgba(6,40,26,0.04)]">
+                <form
+                  onSubmit={handleStudentSearch}
+                  className="flex flex-col sm:flex-row gap-3"
+                >
+                  <div className="relative flex-1">
+                    <svg
+                      className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.1"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <circle cx="11" cy="11" r="8" />
+                      <path d="m21 21-4.3-4.3" />
+                    </svg>
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder={t("admin.students.searchPlaceholder")}
+                      className="w-full pl-11 pr-4 py-3.5 bg-canvas border border-slate-200 rounded-2xl text-sm text-ink placeholder-slate-400 outline-none focus:bg-white focus:border-brand-600 focus:ring-4 focus:ring-brand-600/10 transition-all"
+                    />
+                  </div>
+                  <div className="flex gap-2.5">
+                    <button
+                      type="submit"
+                      disabled={searching}
+                      className="flex-1 sm:flex-none px-7 py-3.5 rounded-2xl bg-forest-900 hover:bg-brand-700 text-white text-sm font-semibold transition-all shadow-sm cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                    >
+                      {searching ? "..." : t("common.search")}
+                    </button>
+                    {(studentData || searchQuery || searchError) && (
+                      <button
+                        type="button"
+                        onClick={handleClearSearch}
+                        className="px-4 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5"
                       >
-                        {studentData.userId?.approved
-                          ? t("admin.students.approvedAccess")
-                          : t("admin.students.pendingVerification")}
-                      </span>
+                        <CloseIcon className="w-4 h-4" />
+                        {t("common.clear")}
+                      </button>
+                    )}
+                  </div>
+                </form>
+                <p className="text-xs text-slate-400 mt-3 px-1">
+                  {t("admin.students.searchHint")}
+                </p>
+
+                {searchError && (
+                  <div className="mt-4 flex items-center gap-2.5 text-red-700 text-xs font-semibold bg-red-50 border border-red-200 px-4 py-3 rounded-2xl">
+                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" y1="8" x2="12" y2="12" />
+                      <line x1="12" y1="16" x2="12.01" y2="16" />
+                    </svg>
+                    {searchError}
+                  </div>
+                )}
+              </div>
+
+              {/* Pre-search Structured Empty State */}
+              {!studentData && !searching && (
+                <div className="bg-white rounded-3xl border border-slate-200/85 p-8 sm:p-10 shadow-[0_2px_12px_rgba(6,40,26,0.03)]">
+                  <div className="max-w-xl mx-auto text-center">
+                    <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-50 border border-emerald-200/80 text-brand-700 flex items-center justify-center mb-5">
+                      <svg className="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="11" cy="11" r="8" />
+                        <path d="m21 21-4.3-4.3" />
+                      </svg>
+                    </div>
+                    <h2 className="font-display text-xl font-bold text-ink">
+                      {t("admin.students.emptyStateTitle")}
+                    </h2>
+                    <p className="text-sm text-slate-500 mt-2 leading-relaxed">
+                      {t("admin.students.emptyStateDesc")}
+                    </p>
+                  </div>
+
+                  <div className="grid sm:grid-cols-3 gap-4 mt-9">
+                    <div className="p-5 rounded-2xl bg-canvas border border-slate-200/70">
+                      <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 text-brand-700 flex items-center justify-center mb-3 shadow-xs">
+                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M12 3 4 6.5V11c0 5 3.4 9.5 8 10 4.6-.5 8-5 8-10V6.5L12 3Z" />
+                          <path d="m9 12 2 2 4-4" />
+                        </svg>
+                      </div>
+                      <h3 className="font-display text-sm font-bold text-ink">
+                        {t("admin.students.emptyCards.approveTitle")}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                        {t("admin.students.emptyCards.approveDesc")}
+                      </p>
                     </div>
 
-                    {approveSuccess && (
-                      <div className="text-green-700 bg-green-50 border border-green-200 p-2.5 rounded-xl mb-4 text-xs font-semibold">
-                        {approveSuccess}
+                    <div className="p-5 rounded-2xl bg-canvas border border-slate-200/70">
+                      <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 text-brand-700 flex items-center justify-center mb-3 shadow-xs">
+                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <rect x="2" y="5" width="20" height="14" rx="2" />
+                          <line x1="2" y1="10" x2="22" y2="10" />
+                        </svg>
                       </div>
-                    )}
+                      <h3 className="font-display text-sm font-bold text-ink">
+                        {t("admin.students.emptyCards.billingTitle")}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                        {t("admin.students.emptyCards.billingDesc")}
+                      </p>
+                    </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
-                      <div>
-                        <p className="text-gray-400 font-medium">
-                          {t("admin.students.fullName")}
-                        </p>
-                        <p className="text-gray-800 font-bold text-sm mt-0.5">
-                          {studentData.userId?.name}
-                        </p>
+                    <div className="p-5 rounded-2xl bg-canvas border border-slate-200/70">
+                      <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 text-brand-700 flex items-center justify-center mb-3 shadow-xs">
+                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <rect x="3" y="4" width="18" height="18" rx="2" />
+                          <line x1="16" y1="2" x2="16" y2="6" />
+                          <line x1="8" y1="2" x2="8" y2="6" />
+                          <line x1="3" y1="10" x2="21" y2="10" />
+                        </svg>
                       </div>
-                      <div>
-                        <p className="text-gray-400 font-medium">
-                          {t("admin.students.email")}
-                        </p>
-                        <p className="text-gray-800 font-bold text-sm mt-0.5">
-                          {studentData.userId?.email}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-gray-400 font-medium">{t("admin.students.nic")}</p>
-                        <p className="text-gray-800 font-bold text-sm mt-0.5">
-                          {studentData.nicNumber}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-gray-400 font-medium">
-                          {t("admin.students.phone")}
-                        </p>
-                        <p className="text-gray-800 font-bold text-sm mt-0.5">
-                          {studentData.userId?.phoneNumber}
-                        </p>
-                      </div>
-                      <div className="md:col-span-2">
-                        <p className="text-gray-400 font-medium">
-                          {t("admin.students.address")}
-                        </p>
-                        <p className="text-gray-800 font-bold text-sm mt-0.5">
-                          {studentData.address}
-                        </p>
-                      </div>
-
-                      <div className="p-3 bg-indigo-50/50 border border-indigo-100 rounded-xl">
-                        <p className="text-indigo-600 font-bold">
-                          {t("admin.students.totalFee")}
-                        </p>
-                        <p className="text-slate-800 font-black text-base mt-0.5">
-                          {studentData.totalFee
-                            ? `Rs. ${studentData.totalFee.toLocaleString()}.00`
-                            : t("admin.students.notConfigured")}
-                        </p>
-                      </div>
-
-                      <div className="p-3 bg-rose-50 border border-rose-100 rounded-xl">
-                        <p className="text-rose-600 font-bold">
-                          {t("admin.students.remainingBalance")}
-                        </p>
-                        <p className="text-rose-700 font-black text-base mt-0.5">
-                          Rs.{" "}
-                          {studentData.remainingBalance !== undefined
-                            ? studentData.remainingBalance.toLocaleString()
-                            : (studentData.totalFee || 0).toLocaleString()}
-                          .00
-                        </p>
-                      </div>
-
-                      <div>
-                        <p className="text-gray-400 font-medium">
-                          {t("admin.students.examDate")}
-                        </p>
-                        <p className="text-orange-600 font-black text-sm mt-0.5">
-                          {studentData.examDate
-                            ? new Date(
-                                studentData.examDate
-                              ).toLocaleDateString()
-                            : t("admin.students.notScheduled")}
-                        </p>
-                      </div>
+                      <h3 className="font-display text-sm font-bold text-ink">
+                        {t("admin.students.emptyCards.scheduleTitle")}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                        {t("admin.students.emptyCards.scheduleDesc")}
+                      </p>
                     </div>
                   </div>
 
-                  {/* Payment History */}
-                  <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-                    <div className="flex justify-between items-center border-b pb-3 mb-4">
-                      <h3 className="text-sm font-bold text-gray-800 flex items-center space-x-2">
-                        <span>💰</span>{" "}
-                        <span>{t("admin.students.ledgerTitle")}</span>
-                      </h3>
-                      <div className="flex items-center space-x-2 text-xs font-bold">
-                        <span className="text-gray-400 font-normal">
-                          {t("admin.students.status")}
-                        </span>
+                  {trainingStudents.length > 0 && (
+                    <div className="mt-7 text-center">
+                      <button
+                        type="button"
+                        onClick={() => selectTab("trainingStudents")}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-brand-700 border border-emerald-200/80 text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        {t("admin.students.viewTraineesShortcut", {
+                          count: trainingStudents.length,
+                        })}
+                        <span>→</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Loaded Student Workspace */}
+              {studentData && (
+                <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                  {/* Left Column */}
+                  <div className="xl:col-span-8 space-y-6">
+                    {/* Profile Card */}
+                    <div className="bg-white rounded-3xl border border-slate-200/85 overflow-hidden shadow-[0_2px_12px_rgba(6,40,26,0.04)]">
+                      {/* Profile Header Banner */}
+                      <div className="px-6 py-5 bg-forest-900 text-white flex flex-wrap items-center justify-between gap-4">
+                        <div className="flex items-center gap-4 min-w-0">
+                          <div className="w-12 h-12 rounded-2xl bg-brand-400 text-forest-950 font-display font-extrabold text-base flex items-center justify-center shrink-0">
+                            {getInitials(studentData.userId?.name)}
+                          </div>
+                          <div className="min-w-0">
+                            <h2 className="font-display text-lg sm:text-xl font-bold truncate">
+                              {studentData.userId?.name || t("common.na")}
+                            </h2>
+                            <div className="flex flex-wrap items-center gap-2 mt-1">
+                              <span className="font-mono text-[11px] px-2.5 py-0.5 rounded-md bg-white/10 text-brand-400 border border-white/10">
+                                {studentData.studentId || t("admin.students.noId")}
+                              </span>
+                              <span className="text-xs text-white/65 truncate">
+                                {studentData.userId?.email}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
                         <span
-                          className={`px-2 py-0.5 rounded ${
-                            studentData.paymentStatus === "COMPLETED"
-                              ? "bg-green-100 text-green-800"
-                              : studentData.paymentStatus === "PARTIAL"
-                              ? "bg-blue-100 text-blue-800"
-                              : "bg-red-100 text-red-800"
+                          className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border shrink-0 ${
+                            studentData.userId?.approved
+                              ? "bg-brand-400/20 text-brand-400 border-brand-400/35"
+                              : "bg-amber-400/20 text-amber-300 border-amber-400/35"
                           }`}
                         >
-                          {t(`admin.paymentStatuses.${studentData.paymentStatus || "PENDING"}`, {
-                            defaultValue: studentData.paymentStatus || "PENDING",
-                          })}
+                          {studentData.userId?.approved
+                            ? t("admin.students.approvedAccess")
+                            : t("admin.students.pendingVerification")}
                         </span>
+                      </div>
+
+                      <div className="p-6 space-y-6">
+                        {approveSuccess && (
+                          <div className="text-emerald-800 bg-emerald-50 border border-emerald-200 px-4 py-3 rounded-2xl text-xs font-semibold">
+                            {approveSuccess}
+                          </div>
+                        )}
+
+                        {/* Identity Details Grid */}
+                        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                          <div className="p-4 rounded-2xl bg-canvas border border-slate-200/70">
+                            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                              {t("admin.students.nic")}
+                            </div>
+                            <div className="font-mono text-sm font-semibold text-ink mt-1">
+                              {studentData.nicNumber || t("common.na")}
+                            </div>
+                          </div>
+                          <div className="p-4 rounded-2xl bg-canvas border border-slate-200/70">
+                            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                              {t("admin.students.phone")}
+                            </div>
+                            <div className="font-mono text-sm font-semibold text-ink mt-1">
+                              {studentData.userId?.phoneNumber || t("common.na")}
+                            </div>
+                          </div>
+                          <div className="p-4 rounded-2xl bg-canvas border border-slate-200/70 sm:col-span-2 lg:col-span-1">
+                            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                              {t("admin.students.examDate")}
+                            </div>
+                            <div
+                              className={`text-sm font-bold mt-1 ${
+                                studentData.examDate
+                                  ? "text-brand-700"
+                                  : "text-amber-600"
+                              }`}
+                            >
+                              {studentData.examDate
+                                ? new Date(studentData.examDate).toLocaleDateString()
+                                : t("admin.students.notScheduled")}
+                            </div>
+                          </div>
+                          <div className="p-4 rounded-2xl bg-canvas border border-slate-200/70 sm:col-span-2 lg:col-span-3">
+                            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                              {t("admin.students.address")}
+                            </div>
+                            <div className="text-sm font-medium text-ink mt-1">
+                              {studentData.address || t("common.na")}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Financial Overview */}
+                        <div className="pt-5 border-t border-slate-100 space-y-4">
+                          <div className="grid sm:grid-cols-3 gap-3.5">
+                            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                              <div className="text-xs font-semibold text-slate-500">
+                                {t("admin.students.totalFee")}
+                              </div>
+                              <div className="font-display text-xl font-extrabold text-ink mt-1 tabular-nums">
+                                {totalFee > 0
+                                  ? `Rs. ${totalFee.toLocaleString()}.00`
+                                  : t("admin.students.notConfigured")}
+                              </div>
+                            </div>
+                            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200/80">
+                              <div className="text-xs font-semibold text-brand-700">
+                                {t("admin.students.amountPaid")}
+                              </div>
+                              <div className="font-display text-xl font-extrabold text-brand-700 mt-1 tabular-nums">
+                                Rs. {amountPaid.toLocaleString()}.00
+                              </div>
+                            </div>
+                            <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200/80">
+                              <div className="text-xs font-semibold text-rose-700">
+                                {t("admin.students.remainingBalance")}
+                              </div>
+                              <div className="font-display text-xl font-extrabold text-rose-700 mt-1 tabular-nums">
+                                Rs. {remainingBalance.toLocaleString()}.00
+                              </div>
+                            </div>
+                          </div>
+
+                          {totalFee > 0 && (
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between text-xs font-semibold">
+                                <span className="text-slate-500">
+                                  {t("admin.students.paymentProgress")}
+                                </span>
+                                <span className="text-brand-700 tabular-nums">
+                                  {t("admin.students.paidPercent", {
+                                    percent: paidPercent,
+                                  })}
+                                </span>
+                              </div>
+                              <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-gradient-to-r from-brand-600 to-brand-400 transition-all duration-500"
+                                  style={{ width: `${paidPercent}%` }}
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
 
-                    <div className="overflow-x-auto text-xs">
-                      {studentData.paymentHistory &&
-                      studentData.paymentHistory.length > 0 ? (
-                        <table className="w-full text-left border-collapse">
-                          <thead>
-                            <tr className="border-b border-gray-100 text-gray-400">
-                              <th className="pb-2 font-semibold">
-                                {t("admin.students.receiptCol")}
-                              </th>
-                              <th className="pb-2 font-semibold">
-                                {t("admin.students.amountCol")}
-                              </th>
-                              <th className="pb-2 font-semibold">
-                                {t("admin.students.dateCol")}
-                              </th>
-                              <th className="pb-2 font-semibold text-right">
-                                {t("admin.students.statusCol")}
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-gray-50 text-gray-700 font-medium">
-                            {studentData.paymentHistory.map(
-                              (pay: any, idx: number) => (
-                                <tr key={idx} className="hover:bg-gray-50/50">
-                                  <td className="py-2.5 text-gray-900 font-bold">
-                                    {t("admin.students.paymentTxn", { num: pay.installmentNumber })}
+                    {/* Payment Ledger */}
+                    <div className="bg-white rounded-3xl border border-slate-200/85 overflow-hidden shadow-[0_2px_12px_rgba(6,40,26,0.04)]">
+                      <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+                        <h3 className="font-display text-sm font-bold text-ink">
+                          {t("admin.students.ledgerTitle")}
+                        </h3>
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="text-slate-400 font-medium">
+                            {t("admin.students.status")}
+                          </span>
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getPaymentBadgeClasses(
+                              studentData.paymentStatus
+                            )}`}
+                          >
+                            {t(
+                              `admin.paymentStatuses.${studentData.paymentStatus || "PENDING"}`,
+                              { defaultValue: studentData.paymentStatus || "PENDING" }
+                            )}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="overflow-x-auto">
+                        {studentData.paymentHistory &&
+                        studentData.paymentHistory.length > 0 ? (
+                          <table className="w-full text-left border-collapse text-xs">
+                            <thead>
+                              <tr className="bg-canvas text-slate-500 border-b border-slate-100">
+                                <th className="px-6 py-3.5 font-semibold">
+                                  {t("admin.students.receiptCol")}
+                                </th>
+                                <th className="px-6 py-3.5 font-semibold">
+                                  {t("admin.students.amountCol")}
+                                </th>
+                                <th className="px-6 py-3.5 font-semibold">
+                                  {t("admin.students.dateCol")}
+                                </th>
+                                <th className="px-6 py-3.5 font-semibold text-right">
+                                  {t("admin.students.statusCol")}
+                                </th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {studentData.paymentHistory.map((pay, idx) => (
+                                <tr key={idx} className="hover:bg-canvas/70 transition-colors">
+                                  <td className="px-6 py-3.5 font-semibold text-ink">
+                                    {t("admin.students.paymentTxn", {
+                                      num: pay.installmentNumber ?? idx + 1,
+                                    })}
                                   </td>
-                                  <td className="py-2.5 text-emerald-600 font-black font-mono">
+                                  <td className="px-6 py-3.5 font-mono font-bold text-brand-700 tabular-nums">
                                     Rs. {pay.amount.toLocaleString()}.00
                                   </td>
-                                  <td className="py-2.5 text-gray-500">
+                                  <td className="px-6 py-3.5 text-slate-500">
                                     {pay.paidDate
                                       ? new Date(pay.paidDate).toLocaleString()
-                                      : "-"}
+                                      : "—"}
                                   </td>
-                                  <td className="py-2.5 text-right">
-                                    <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-green-50 text-green-700 border border-green-200">
+                                  <td className="px-6 py-3.5 text-right">
+                                    <span
+                                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getPaymentBadgeClasses(
+                                        pay.status
+                                      )}`}
+                                    >
                                       {t(`admin.paymentStatuses.${pay.status}`, {
                                         defaultValue: pay.status,
                                       })}
                                     </span>
                                   </td>
                                 </tr>
-                              )
-                            )}
-                          </tbody>
-                        </table>
-                      ) : (
-                        <div className="text-center text-gray-400 py-4 font-semibold">
-                          {t("admin.students.noPayments")}
-                        </div>
-                      )}
+                              ))}
+                            </tbody>
+                          </table>
+                        ) : (
+                          <div className="px-6 py-10 text-center text-xs font-medium text-slate-400">
+                            {t("admin.students.noPayments")}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                {/* Right Column: Operations Panel */}
-                <div className="space-y-6">
-                  {/* Access Verification */}
-                  <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-                    <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-3 flex items-center gap-1.5 text-slate-800">
-                      <span>🔐</span> {t("admin.students.authTitle")}
-                    </h4>
-                    <p className="text-gray-500 text-[11px] mb-3 leading-relaxed">
-                      {t("admin.students.authDesc")}
-                    </p>
-                    <button
-                      type="button"
-                      disabled={studentData.userId?.approved || loadingApprove}
-                      onClick={handleApproveStudent}
-                      className={`w-full font-bold py-2.5 rounded-xl transition text-xs shadow-sm flex items-center justify-center gap-1.5 ${
-                        studentData.userId?.approved
-                          ? "bg-emerald-50 text-emerald-600 border border-emerald-200 cursor-not-allowed"
-                          : "bg-slate-800 hover:bg-slate-900 text-white"
-                      }`}
-                    >
-                      {loadingApprove
-                        ? t("admin.students.processingApproval")
-                        : studentData.userId?.approved
-                        ? t("admin.students.accountApproved")
-                        : t("admin.students.approveNow")}
-                    </button>
-                  </div>
-
-                  {/* STEP 1: Assign Course Fee */}
-                  {(!studentData.totalFee || studentData.totalFee === 0) && (
-                    <div className="bg-amber-500/5 border border-amber-500/20 rounded-2xl p-5">
-                      <h4 className="text-xs font-bold text-amber-800 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                        <span>🏷️</span> {t("admin.students.step1Title")}
-                      </h4>
-                      <p className="text-gray-600 text-[11px] mb-3 leading-relaxed">
-                        {t("admin.students.step1Desc")}
+                  {/* Right Operations Column */}
+                  <div className="xl:col-span-4 space-y-5">
+                    {/* Access Authorization */}
+                    <div className="bg-white rounded-3xl border border-slate-200/85 p-6 shadow-[0_2px_12px_rgba(6,40,26,0.04)]">
+                      <div className="flex items-center gap-2.5 mb-2">
+                        <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200/80 text-brand-700 flex items-center justify-center shrink-0">
+                          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <path d="M12 3 4 6.5V11c0 5 3.4 9.5 8 10 4.6-.5 8-5 8-10V6.5L12 3Z" />
+                            <path d="m9 12 2 2 4-4" />
+                          </svg>
+                        </div>
+                        <h3 className="font-display text-sm font-bold text-ink">
+                          {t("admin.students.authTitle")}
+                        </h3>
+                      </div>
+                      <p className="text-xs text-slate-500 leading-relaxed mb-4">
+                        {t("admin.students.authDesc")}
                       </p>
-                      <form
-                        onSubmit={handleSetCourseFee}
-                        className="space-y-3 text-xs"
+                      <button
+                        type="button"
+                        disabled={studentData.userId?.approved || loadingApprove}
+                        onClick={handleApproveStudent}
+                        className={`w-full py-3 px-4 rounded-xl text-xs font-bold transition-all ${
+                          studentData.userId?.approved
+                            ? "bg-emerald-50 text-brand-700 border border-emerald-200 cursor-not-allowed"
+                            : "bg-forest-900 hover:bg-brand-700 text-white shadow-sm cursor-pointer"
+                        }`}
                       >
-                        <input
-                          type="number"
-                          required
-                          value={initTotalFee || ""}
-                          onChange={(e) =>
-                            setInitTotalFee(parseInt(e.target.value))
-                          }
-                          placeholder={t("admin.students.feePlaceholder")}
-                          className="w-full border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-1 focus:ring-amber-500 bg-white"
-                        />
-                        <button
-                          type="submit"
-                          className="w-full bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-2 rounded-xl text-[11px] transition shadow-sm"
-                        >
-                          {t("admin.students.setTotalFee")}
-                        </button>
-                      </form>
+                        {loadingApprove
+                          ? t("admin.students.processingApproval")
+                          : studentData.userId?.approved
+                          ? t("admin.students.accountApproved")
+                          : t("admin.students.approveNow")}
+                      </button>
                     </div>
-                  )}
 
-                  {/* Operation A: Capture Custom Payment */}
-                  {studentData.totalFee > 0 && (
-                    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-                      <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-3 flex items-center gap-1.5 text-slate-800">
-                        <span>💳</span> {t("admin.students.collectTitle")}
-                      </h4>
-                      {paymentSuccess && (
-                        <div className="text-green-700 bg-green-50 border border-green-200 p-2.5 rounded-xl mb-3 text-[11px] font-semibold">
-                          {paymentSuccess}
-                        </div>
-                      )}
-
-                      {studentData.remainingBalance <= 0 ? (
-                        <div className="text-center p-3 bg-green-50 border border-green-200 rounded-xl text-green-700 text-xs font-bold">
-                          🎉 {t("admin.students.fullyPaid")}
-                        </div>
-                      ) : (
-                        <form
-                          onSubmit={handleUpdatePayment}
-                          className="space-y-3 text-xs"
-                        >
-                          <div>
-                            <label className="block text-gray-500 mb-1 font-medium">
-                              {t("admin.students.enterPaidAmount")}
-                            </label>
+                    {/* Step 1: Set Course Fee */}
+                    {totalFee === 0 && (
+                      <div className="bg-amber-50/70 rounded-3xl border border-amber-200/90 p-6">
+                        <h3 className="font-display text-sm font-bold text-amber-900 mb-1.5">
+                          {t("admin.students.step1Title")}
+                        </h3>
+                        <p className="text-xs text-amber-800/80 leading-relaxed mb-4">
+                          {t("admin.students.step1Desc")}
+                        </p>
+                        <form onSubmit={handleSetCourseFee} className="space-y-3">
+                          <div className="relative">
+                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                              Rs.
+                            </span>
                             <input
                               type="number"
                               required
-                              value={customPayAmount || ""}
+                              min={1}
+                              value={initTotalFee || ""}
                               onChange={(e) =>
-                                setCustomPayAmount(parseInt(e.target.value))
+                                setInitTotalFee(parseInt(e.target.value, 10) || 0)
                               }
-                              placeholder={t("admin.students.maxPlaceholder", {
-                                amount: studentData.remainingBalance,
-                              })}
-                              max={studentData.remainingBalance}
-                              className="w-full border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-1 focus:ring-slate-800"
+                              placeholder={t("admin.students.feePlaceholder")}
+                              className="w-full pl-11 pr-4 py-2.5 bg-white border border-amber-200 rounded-xl text-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/15"
                             />
                           </div>
                           <button
                             type="submit"
-                            className="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2 rounded-xl transition text-[11px] shadow-sm"
+                            className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 rounded-xl text-xs transition-colors cursor-pointer"
                           >
-                            {t("admin.students.submitCash")}
+                            {t("admin.students.setTotalFee")}
                           </button>
                         </form>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Operation B: Set Theory Exam Date */}
-                  <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-                    <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-3 flex items-center gap-1.5 text-slate-800">
-                      <span>🎯</span> {t("admin.students.scheduleTitle")}
-                    </h4>
-                    {examDateSuccess && (
-                      <div className="text-green-700 bg-green-50 border border-green-200 p-2.5 rounded-xl mb-3 text-[11px] font-semibold">
-                        {examDateSuccess}
                       </div>
                     )}
 
-                    <form
-                      onSubmit={handleUpdateExamDate}
-                      className="space-y-3 text-xs"
-                    >
-                      <input
-                        type="date"
-                        required
-                        value={newExamDate}
-                        onChange={(e) => setNewExamDate(e.target.value)}
-                        className="w-full border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-1 focus:ring-slate-800 bg-white"
-                      />
-                      <button
-                        type="submit"
-                        className="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2 rounded-xl transition text-[11px] shadow-sm"
-                      >
-                        {t("admin.students.updateSchedule")}
-                      </button>
-                    </form>
+                    {/* Capture Payment */}
+                    {totalFee > 0 && (
+                      <div className="bg-white rounded-3xl border border-slate-200/85 p-6 shadow-[0_2px_12px_rgba(6,40,26,0.04)]">
+                        <div className="flex items-center gap-2.5 mb-3">
+                          <div className="w-8 h-8 rounded-xl bg-sky-50 border border-sky-200/80 text-sky-700 flex items-center justify-center shrink-0">
+                            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                              <rect x="2" y="5" width="20" height="14" rx="2" />
+                              <line x1="2" y1="10" x2="22" y2="10" />
+                            </svg>
+                          </div>
+                          <h3 className="font-display text-sm font-bold text-ink">
+                            {t("admin.students.collectTitle")}
+                          </h3>
+                        </div>
+
+                        {paymentSuccess && (
+                          <div className="text-emerald-800 bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 rounded-xl mb-3 text-xs font-semibold">
+                            {paymentSuccess}
+                          </div>
+                        )}
+
+                        {remainingBalance <= 0 ? (
+                          <div className="text-center p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-brand-700 text-xs font-bold">
+                            {t("admin.students.fullyPaid")}
+                          </div>
+                        ) : (
+                          <form onSubmit={handleUpdatePayment} className="space-y-3">
+                            <div>
+                              <label className="block text-xs font-medium text-slate-600 mb-1.5">
+                                {t("admin.students.enterPaidAmount")}
+                              </label>
+                              <div className="relative">
+                                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                                  Rs.
+                                </span>
+                                <input
+                                  type="number"
+                                  required
+                                  min={1}
+                                  max={remainingBalance}
+                                  value={customPayAmount || ""}
+                                  onChange={(e) =>
+                                    setCustomPayAmount(
+                                      parseInt(e.target.value, 10) || 0
+                                    )
+                                  }
+                                  placeholder={t("admin.students.maxPlaceholder", {
+                                    amount: remainingBalance,
+                                  })}
+                                  className="w-full pl-11 pr-4 py-2.5 bg-canvas border border-slate-200 rounded-xl text-sm outline-none focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-600/10"
+                                />
+                              </div>
+                            </div>
+                            <button
+                              type="submit"
+                              className="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-2.5 rounded-xl text-xs transition-colors cursor-pointer"
+                            >
+                              {t("admin.students.submitCash")}
+                            </button>
+                          </form>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Schedule Theory Exam */}
+                    <div className="bg-white rounded-3xl border border-slate-200/85 p-6 shadow-[0_2px_12px_rgba(6,40,26,0.04)]">
+                      <div className="flex items-center gap-2.5 mb-3">
+                        <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-700 flex items-center justify-center shrink-0">
+                          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <rect x="3" y="4" width="18" height="18" rx="2" />
+                            <line x1="16" y1="2" x2="16" y2="6" />
+                            <line x1="8" y1="2" x2="8" y2="6" />
+                            <line x1="3" y1="10" x2="21" y2="10" />
+                          </svg>
+                        </div>
+                        <h3 className="font-display text-sm font-bold text-ink">
+                          {t("admin.students.scheduleTitle")}
+                        </h3>
+                      </div>
+
+                      {examDateSuccess && (
+                        <div className="text-emerald-800 bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 rounded-xl mb-3 text-xs font-semibold">
+                          {examDateSuccess}
+                        </div>
+                      )}
+
+                      <form onSubmit={handleUpdateExamDate} className="space-y-3">
+                        <input
+                          type="date"
+                          required
+                          value={newExamDate}
+                          onChange={(e) => setNewExamDate(e.target.value)}
+                          className="w-full px-3.5 py-2.5 bg-canvas border border-slate-200 rounded-xl text-sm outline-none focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-600/10"
+                        />
+                        <button
+                          type="submit"
+                          className="w-full bg-forest-900 hover:bg-brand-700 text-white font-bold py-2.5 rounded-xl text-xs transition-colors cursor-pointer"
+                        >
+                          {t("admin.students.updateSchedule")}
+                        </button>
+                      </form>
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* ── 🚗 TRAINING TRAINEES TAB ── */}
-        {adminTab === "trainingStudents" && (
-          <div>
-            <div className="mb-6">
-              <h1 className="text-3xl font-extrabold text-gray-900">
-                {t("admin.training.title")}
-              </h1>
-              <p className="text-gray-500 text-sm mt-1">
-                {t("admin.training.subtitle")}
-              </p>
+              )}
             </div>
+          )}
 
-            {loadingTraining ? (
-              <div className="text-center py-10 text-xs font-semibold text-gray-500 animate-pulse">
-                {t("admin.training.loading")}
+          {/* ── TRAINING TRAINEES TAB ── */}
+          {adminTab === "trainingStudents" && (
+            <div className="bg-white rounded-3xl border border-slate-200/85 overflow-hidden shadow-[0_2px_12px_rgba(6,40,26,0.04)]">
+              {/* Filter Toolbar */}
+              <div className="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="relative w-full sm:max-w-sm">
+                  <svg
+                    className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                  <input
+                    type="text"
+                    value={traineeFilter}
+                    onChange={(e) => setTraineeFilter(e.target.value)}
+                    placeholder={t("admin.training.filterPlaceholder")}
+                    className="w-full pl-10 pr-4 py-2 bg-canvas border border-slate-200 rounded-xl text-xs text-ink outline-none focus:bg-white focus:border-brand-600 transition-all"
+                  />
+                </div>
+                <span className="text-xs font-medium text-slate-500">
+                  {t("admin.training.showingCount", {
+                    shown: filteredTrainees.length,
+                    total: trainingStudents.length,
+                  })}
+                </span>
               </div>
-            ) : trainingStudents.length > 0 ? (
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+
+              {loadingTraining ? (
+                <div className="px-6 py-14 text-center text-xs font-semibold text-slate-500 animate-pulse">
+                  {t("admin.training.loading")}
+                </div>
+              ) : trainingStudents.length === 0 ? (
+                <div className="px-6 py-14 text-center">
+                  <div className="w-12 h-12 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+                    <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                      <path d="M22 12h-6l-2 3h-4l-2-3H2" />
+                      <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z" />
+                    </svg>
+                  </div>
+                  <p className="text-sm font-bold text-ink">
+                    {t("admin.training.emptyTitle")}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+                    {t("admin.training.emptyDesc")}
+                  </p>
+                </div>
+              ) : filteredTrainees.length === 0 ? (
+                <div className="px-6 py-12 text-center text-xs font-semibold text-slate-400">
+                  {t("admin.training.noFilterMatches")}
+                </div>
+              ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="border-b border-gray-100 bg-slate-900 text-white">
-                        <th className="p-4 font-semibold">{t("admin.training.colId")}</th>
-                        <th className="p-4 font-semibold">{t("admin.training.colName")}</th>
-                        <th className="p-4 font-semibold">{t("admin.training.colNic")}</th>
-                        <th className="p-4 font-semibold">{t("admin.training.colPhone")}</th>
-                        <th className="p-4 font-semibold">{t("admin.training.colExamDate")}</th>
-                        <th className="p-4 font-semibold">
+                      <tr className="bg-canvas text-slate-500 border-b border-slate-100">
+                        <th className="px-6 py-3.5 font-semibold whitespace-nowrap">
+                          {t("admin.training.colId")}
+                        </th>
+                        <th className="px-6 py-3.5 font-semibold whitespace-nowrap">
+                          {t("admin.training.colName")}
+                        </th>
+                        <th className="px-6 py-3.5 font-semibold whitespace-nowrap">
+                          {t("admin.training.colNic")}
+                        </th>
+                        <th className="px-6 py-3.5 font-semibold whitespace-nowrap">
+                          {t("admin.training.colPhone")}
+                        </th>
+                        <th className="px-6 py-3.5 font-semibold whitespace-nowrap">
+                          {t("admin.training.colExamDate")}
+                        </th>
+                        <th className="px-6 py-3.5 font-semibold whitespace-nowrap">
                           {t("admin.training.colPracticalDate")}
                         </th>
-                        <th className="p-4 font-semibold text-center">
+                        <th className="px-6 py-3.5 font-semibold text-center whitespace-nowrap">
                           {t("admin.training.colStatus")}
+                        </th>
+                        <th className="px-6 py-3.5 font-semibold text-right whitespace-nowrap">
+                          {t("admin.training.colAction")}
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-50 text-gray-700 font-medium">
-                      {trainingStudents.map((student: any) => (
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredTrainees.map((student) => (
                         <tr
                           key={student._id}
-                          className="hover:bg-gray-50/50 transition"
+                          className="hover:bg-canvas/70 transition-colors"
                         >
-                          <td className="p-4 font-bold text-slate-900">
+                          <td className="px-6 py-4 font-mono font-semibold text-forest-900 whitespace-nowrap">
                             {student.studentId || t("common.na")}
                           </td>
-                          <td className="p-4 text-gray-900 font-bold">
+                          <td className="px-6 py-4 font-semibold text-ink whitespace-nowrap">
                             {student.userId?.name || t("admin.training.deletedUser")}
                           </td>
-                          <td className="p-4 font-mono">{student.nicNumber}</td>
-                          <td className="p-4">
+                          <td className="px-6 py-4 font-mono text-slate-600 whitespace-nowrap">
+                            {student.nicNumber || t("common.na")}
+                          </td>
+                          <td className="px-6 py-4 font-mono text-slate-600 whitespace-nowrap">
                             {student.userId?.phoneNumber || t("common.na")}
                           </td>
-                          <td className="p-4 text-gray-500">
+                          <td className="px-6 py-4 text-slate-500 whitespace-nowrap">
                             {student.examDate
                               ? new Date(student.examDate).toLocaleDateString()
                               : t("common.na")}
                           </td>
-                          <td className="p-4 text-emerald-600 font-bold">
+                          <td className="px-6 py-4 text-brand-700 font-semibold whitespace-nowrap">
                             {student.practicalStartDate
                               ? new Date(
                                   student.practicalStartDate
                                 ).toLocaleDateString()
                               : t("common.na")}
                           </td>
-                          <td className="p-4 text-center">
+                          <td className="px-6 py-4 text-center whitespace-nowrap">
                             <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-extrabold ${
-                                student.paymentStatus === "COMPLETED"
-                                  ? "bg-green-100 text-green-800"
-                                  : student.paymentStatus === "PARTIAL"
-                                  ? "bg-blue-100 text-blue-800"
-                                  : "bg-red-100 text-red-800"
-                              }`}
+                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getPaymentBadgeClasses(
+                                student.paymentStatus
+                              )}`}
                             >
-                              {t(`admin.paymentStatuses.${student.paymentStatus || "PENDING"}`, {
-                                defaultValue: student.paymentStatus || "PENDING",
-                              })}
+                              {t(
+                                `admin.paymentStatuses.${student.paymentStatus || "PENDING"}`,
+                                { defaultValue: student.paymentStatus || "PENDING" }
+                              )}
                             </span>
+                          </td>
+                          <td className="px-6 py-4 text-right whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => handleInspectTrainee(student)}
+                              className="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-brand-600 text-brand-700 hover:text-white border border-emerald-200/80 text-[11px] font-semibold transition-colors cursor-pointer"
+                            >
+                              {t("admin.training.manageAction")}
+                            </button>
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-              </div>
-            ) : (
-              <div className="text-center py-12 bg-white border border-dashed border-gray-200 rounded-2xl">
-                <span className="text-3xl">📭</span>
-                <p className="text-gray-500 font-bold text-xs mt-2">
-                  {t("admin.training.emptyTitle")}
-                </p>
-                <p className="text-gray-400 text-[11px] mt-0.5">
-                  {t("admin.training.emptyDesc")}
-                </p>
-              </div>
-            )}
-          </div>
-        )}
+              )}
+            </div>
+          )}
 
-        {/* ── 📹 UPLOAD VIDEO TAB ── */}
-        {adminTab === "addVideo" && <UploadVideo />}
+          {/* ── UPLOAD VIDEO TAB ── */}
+          {adminTab === "addVideo" && (
+            <UploadVideo onCountChange={fetchOverviewCounts} />
+          )}
 
-        {/* ── 📝 ADD EXAM PAPER TAB ── */}
-        {adminTab === "addExam" && <AddExamPaper />}
+          {/* ── ADD EXAM PAPER TAB ── */}
+          {adminTab === "addExam" && (
+            <AddExamPaper onCountChange={fetchOverviewCounts} />
+          )}
+        </main>
       </div>
     </div>
   );

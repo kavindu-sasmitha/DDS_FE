@@ -524,7 +524,20 @@
     "iframeTitle": "Diniru Driving School Study Book"
   },
   "admin": {
-    "panelTitle": "Admin Panel",
+    "panelTitle": "Admin Console",
+    "breadcrumb": "Admin",
+    "defaultAdminName": "Administrator",
+    "adminRole": "System Admin",
+    "viewSite": "View Website",
+    "toggleSidebar": "Toggle menu",
+    "kpi": {
+      "eligibleTrainees": "Training Eligible",
+      "eligibleHint": "Ready for practical sessions",
+      "videosCount": "Video Tutorials",
+      "videosHint": "Published lessons in library",
+      "examsCount": "Exam Papers",
+      "examsHint": "Active MCQ mock papers"
+    },
     "tabs": {
       "students": "Manage Students",
       "trainingStudents": "Training Trainees",
@@ -535,6 +548,21 @@
       "title": "Student Profiles & Dynamic Billing",
       "subtitle": "Allocate individual tuition fees, process custom collection instances, and view remaining balances in real-time.",
       "searchPlaceholder": "Enter Student ID (e.g. DDS260001), NIC, or Phone Number...",
+      "searchHint": "Search instantly using Student ID, NIC number, or registered phone number.",
+      "emptyStateTitle": "Search for a student to open their workspace",
+      "emptyStateDesc": "Look up any registered student record to manage account approval, tuition billing, payment history, and exam schedules.",
+      "emptyCards": {
+        "approveTitle": "Account Approval",
+        "approveDesc": "Verify new students to unlock mock exam papers.",
+        "billingTitle": "Fees & Payments",
+        "billingDesc": "Set tuition totals, record cash receipts, track balances.",
+        "scheduleTitle": "Exam Scheduling",
+        "scheduleDesc": "Set theory exam dates to auto-track practical eligibility."
+      },
+      "viewTraineesShortcut": "View Training Eligible Trainees ({{count}})",
+      "amountPaid": "Total Amount Paid",
+      "paymentProgress": "Payment Progress",
+      "paidPercent": "{{percent}}% settled",
       "notFound": "No student record found with provided inputs.",
       "profileDetails": "Student Profile Details ({{id}})",
       "noId": "No ID",
@@ -596,7 +624,12 @@
       "colStatus": "Billing Status",
       "deletedUser": "Deleted User",
       "emptyTitle": "No trainees are currently active or eligible for training sessions.",
-      "emptyDesc": "Students will automatically appear here exactly 2 months after their configured theory exam schedule."
+      "emptyDesc": "Students will automatically appear here exactly 2 months after their configured theory exam schedule.",
+      "filterPlaceholder": "Filter by Student ID, name, NIC, or phone...",
+      "showingCount": "Showing {{shown}} of {{total}} trainees",
+      "manageAction": "Manage",
+      "noFilterMatches": "No trainees match your filter query.",
+      "colAction": "Action"
     },
     "uploadVideo": {
       "title": "Upload Driving Tutorial",
@@ -644,6 +677,9 @@
       "correctOption": "Option {{num}} is correct",
       "addQuestion": "Add Question",
       "publishBtn": "Publish Exam Paper",
+      "removeQuestion": "Remove",
+      "questionBadge": "Question {{num}}",
+      "totalQuestionsBadge": "{{count}} in draft",
       "publishSuccess": "Exam Paper created and published successfully!",
       "publishFailed": "Failed to publish exam. Please try again.",
       "listTitle": "Published Exam Papers",
