@@ -5,6 +5,9 @@ import api from "../service/api";
 import { useAuth } from "../hooks/useAuth";
 import UploadVideo from "./UploadVideo";
 import AddExamPaper from "./AddExamPaper";
+import AdminRegisterStudent, {
+  type RegisteredStudentPayload,
+} from "./AdminRegisterStudent";
 import LanguageSwitcher from "../components/LanguageSwitcher";
 import { BrandMark, CloseIcon, MenuIcon } from "../components/landing/Icons";
 
@@ -38,7 +41,7 @@ interface StudentRecord {
   userId?: StudentUser;
 }
 
-type AdminTab = "students" | "trainingStudents" | "addVideo" | "addExam";
+type AdminTab = "students" | "registerStudent" | "trainingStudents" | "addVideo" | "addExam";
 
 function getErrorMessage(err: unknown, fallback: string): string {
   if (typeof err === "object" && err !== null && "response" in err) {
@@ -183,6 +186,13 @@ export default function AdminDashboard() {
     setSearchQuery(targetQuery);
     setAdminTab("students");
     void executeStudentSearch(targetQuery);
+  };
+
+  const handleOpenRegisteredStudent = (student: RegisteredStudentPayload) => {
+    setStudentData(student);
+    setSearchQuery(student.studentId || student.nicNumber || "");
+    setSearchError("");
+    setAdminTab("students");
   };
 
   const handleClearSearch = () => {
@@ -339,6 +349,18 @@ export default function AdminDashboard() {
       ),
     },
     {
+      id: "registerStudent",
+      label: t("admin.tabs.registerStudent"),
+      icon: (
+        <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <line x1="19" y1="8" x2="19" y2="14" />
+          <line x1="22" y1="11" x2="16" y2="11" />
+        </svg>
+      ),
+    },
+    {
       id: "trainingStudents",
       label: t("admin.tabs.trainingStudents"),
       badge: trainingStudents.length > 0 ? trainingStudents.length : undefined,
@@ -386,6 +408,8 @@ export default function AdminDashboard() {
   const currentTabTitle =
     adminTab === "students"
       ? t("admin.students.title")
+      : adminTab === "registerStudent"
+      ? t("admin.register.title")
       : adminTab === "trainingStudents"
       ? t("admin.training.title")
       : adminTab === "addVideo"
@@ -395,6 +419,8 @@ export default function AdminDashboard() {
   const currentTabSubtitle =
     adminTab === "students"
       ? t("admin.students.subtitle")
+      : adminTab === "registerStudent"
+      ? t("admin.register.subtitle")
       : adminTab === "trainingStudents"
       ? t("admin.training.subtitle")
       : adminTab === "addVideo"
@@ -790,8 +816,15 @@ export default function AdminDashboard() {
                     </div>
                   </div>
 
-                  {trainingStudents.length > 0 && (
-                    <div className="mt-7 text-center">
+                  <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => selectTab("registerStudent")}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      + {t("admin.register.quickCta")}
+                    </button>
+                    {trainingStudents.length > 0 && (
                       <button
                         type="button"
                         onClick={() => selectTab("trainingStudents")}
@@ -802,8 +835,8 @@ export default function AdminDashboard() {
                         })}
                         <span>→</span>
                       </button>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -1215,6 +1248,16 @@ export default function AdminDashboard() {
                 </div>
               )}
             </div>
+          )}
+
+          {/* ── REGISTER STUDENT TAB ── */}
+          {adminTab === "registerStudent" && (
+            <AdminRegisterStudent
+              onRegistered={() => {
+                fetchTrainingStudents();
+              }}
+              onOpenStudent={handleOpenRegisteredStudent}
+            />
           )}
 
           {/* ── TRAINING TRAINEES TAB ── */}
