@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { MOCK_QUIZ, PORTAL_VIDEOS } from "./data";
+import { useTranslation } from "react-i18next";
+import { MOCK_QUIZ_CORRECT_INDEX } from "./data";
 import {
   ArrowRightIcon,
   BookOpenIcon,
@@ -12,44 +13,27 @@ import {
 
 type TabId = "exams" | "videos" | "guide" | "ai";
 
-const TABS: {
-  id: TabId;
-  label: string;
-  shortDesc: string;
-  icon: React.ReactNode;
-}[] = [
-  {
-    id: "exams",
-    label: "Mock Exam Papers",
-    shortDesc: "Practice RMV MCQs with instant grading",
-    icon: <FileTextIcon className="w-4 h-4" />,
-  },
-  {
-    id: "videos",
-    label: "Video Tutorials",
-    shortDesc: "Step-by-step road & maneuver lessons",
-    icon: <PlayIcon className="w-4 h-4" />,
-  },
-  {
-    id: "guide",
-    label: "Study Guide Book",
-    shortDesc: "Complete highway code PDF handbook",
-    icon: <BookOpenIcon className="w-4 h-4" />,
-  },
-  {
-    id: "ai",
-    label: "AI Theory Teacher",
-    shortDesc: "24/7 driving rules Q&A assistant",
-    icon: <SparklesIcon className="w-4 h-4" />,
-  },
+const TAB_CONFIG: { id: TabId; icon: React.ReactNode }[] = [
+  { id: "exams", icon: <FileTextIcon className="w-4 h-4" /> },
+  { id: "videos", icon: <PlayIcon className="w-4 h-4" /> },
+  { id: "guide", icon: <BookOpenIcon className="w-4 h-4" /> },
+  { id: "ai", icon: <SparklesIcon className="w-4 h-4" /> },
 ];
 
 export default function PortalShowcase() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<TabId>("exams");
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
 
-  const isCorrect = selectedOption === MOCK_QUIZ.correctIndex;
+  const isCorrect = selectedOption === MOCK_QUIZ_CORRECT_INDEX;
+  const options = t("portal.examDemo.options", { returnObjects: true }) as string[];
+  const videos = t("portal.videosDemo.items", { returnObjects: true }) as {
+    title: string;
+    category: string;
+    duration: string;
+  }[];
+  const guidePoints = t("portal.guideDemo.points", { returnObjects: true }) as string[];
 
   return (
     <section
@@ -67,15 +51,14 @@ export default function PortalShowcase() {
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-brand-400">
               <span className="w-5 h-[2px] bg-brand-400 rounded-full" />
-              Included Student Platform
+              {t("portal.eyebrow")}
             </span>
             <h2 className="font-display text-3xl sm:text-4xl lg:text-[46px] font-bold tracking-tight leading-[1.12] mt-4">
-              Prepare faster with our digital learning portal.
+              {t("portal.title")}
             </h2>
           </div>
           <p className="text-white/65 text-sm sm:text-base max-w-md leading-relaxed">
-            Every Diniru student gets a dedicated online dashboard combining practical theory
-            videos, mock exams, our PDF handbook, and instant AI guidance.
+            {t("portal.description")}
           </p>
         </div>
 
@@ -83,7 +66,7 @@ export default function PortalShowcase() {
         <div className="grid lg:grid-cols-12 gap-8 items-start">
           {/* Left Tab List */}
           <div className="lg:col-span-4 space-y-2.5">
-            {TABS.map((tab) => {
+            {TAB_CONFIG.map((tab) => {
               const active = activeTab === tab.id;
               return (
                 <button
@@ -98,18 +81,18 @@ export default function PortalShowcase() {
                 >
                   <div
                     className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                      active
-                        ? "bg-brand-500 text-white"
-                        : "bg-white/10 text-brand-400"
+                      active ? "bg-brand-500 text-white" : "bg-white/10 text-brand-400"
                     }`}
                   >
                     {tab.icon}
                   </div>
                   <div className="min-w-0">
                     <div className="font-display font-semibold text-base text-white">
-                      {tab.label}
+                      {t(`portal.tabs.${tab.id}.label`)}
                     </div>
-                    <p className="text-xs sm:text-sm text-white/60 mt-1">{tab.shortDesc}</p>
+                    <p className="text-xs sm:text-sm text-white/60 mt-1">
+                      {t(`portal.tabs.${tab.id}.shortDesc`)}
+                    </p>
                   </div>
                 </button>
               );
@@ -121,7 +104,7 @@ export default function PortalShowcase() {
                 onClick={() => navigate("/register")}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-brand-400 hover:bg-emerald-300 text-forest-950 font-semibold text-sm transition-colors cursor-pointer"
               >
-                Create Free Student Account
+                {t("portal.createAccountCta")}
                 <ArrowRightIcon className="w-4 h-4" />
               </button>
             </div>
@@ -143,7 +126,7 @@ export default function PortalShowcase() {
                 </div>
                 <span className="hidden sm:inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-brand-400">
                   <span className="w-1.5 h-1.5 rounded-full bg-brand-400 animate-pulse" />
-                  Live Preview
+                  {t("portal.livePreview")}
                 </span>
               </div>
 
@@ -154,34 +137,32 @@ export default function PortalShowcase() {
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-400">
-                          Interactive Sample · RMV Written Test
+                          {t("portal.examDemo.eyebrow")}
                         </div>
                         <h3 className="font-display font-semibold text-lg text-white mt-1">
-                          Try a real practice question
+                          {t("portal.examDemo.title")}
                         </h3>
                       </div>
                       <span className="font-mono text-xs px-3 py-1 rounded-full bg-white/10 text-white/80">
-                        Q 01 / 40
+                        {t("portal.examDemo.counter")}
                       </span>
                     </div>
 
                     <p className="text-white/90 text-[15px] leading-relaxed bg-white/[0.04] border border-white/10 rounded-2xl p-4">
-                      {MOCK_QUIZ.question}
+                      {t("portal.examDemo.question")}
                     </p>
 
                     <div className="grid sm:grid-cols-2 gap-3">
-                      {MOCK_QUIZ.options.map((opt, idx) => {
+                      {options.map((opt, idx) => {
                         const chosen = selectedOption === idx;
-                        const correctOpt = idx === MOCK_QUIZ.correctIndex;
+                        const correctOpt = idx === MOCK_QUIZ_CORRECT_INDEX;
                         let style =
                           "bg-white/[0.04] border-white/12 text-white/80 hover:bg-white/[0.09] hover:border-white/25";
                         if (selectedOption !== null) {
                           if (correctOpt) {
-                            style =
-                              "bg-brand-500/20 border-brand-400 text-white";
+                            style = "bg-brand-500/20 border-brand-400 text-white";
                           } else if (chosen) {
-                            style =
-                              "bg-red-500/15 border-red-400/60 text-red-100";
+                            style = "bg-red-500/15 border-red-400/60 text-red-100";
                           } else {
                             style = "bg-white/[0.02] border-white/8 text-white/45";
                           }
@@ -189,7 +170,7 @@ export default function PortalShowcase() {
 
                         return (
                           <button
-                            key={opt}
+                            key={idx}
                             type="button"
                             onClick={() => setSelectedOption(idx)}
                             className={`text-left p-3.5 rounded-xl border text-sm transition-all cursor-pointer flex items-start gap-3 ${style}`}
@@ -213,22 +194,22 @@ export default function PortalShowcase() {
                       >
                         <p className="leading-relaxed">
                           <span className="font-semibold">
-                            {isCorrect ? "Correct answer! " : "Not quite — "}
+                            {isCorrect
+                              ? t("portal.examDemo.correctPrefix")
+                              : t("portal.examDemo.wrongPrefix")}
                           </span>
-                          {MOCK_QUIZ.explanation}
+                          {t("portal.examDemo.explanation")}
                         </p>
                         <button
                           type="button"
                           onClick={() => setSelectedOption(null)}
                           className="shrink-0 text-xs font-semibold underline underline-offset-4 text-white/80 hover:text-white cursor-pointer"
                         >
-                          Reset
+                          {t("portal.examDemo.reset")}
                         </button>
                       </div>
                     ) : (
-                      <p className="text-xs text-white/50">
-                        Select an option above to see instant feedback — just like the real portal.
-                      </p>
+                      <p className="text-xs text-white/50">{t("portal.examDemo.hint")}</p>
                     )}
                   </div>
                 )}
@@ -238,21 +219,21 @@ export default function PortalShowcase() {
                     <div className="flex items-center justify-between gap-4">
                       <div>
                         <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-400">
-                          Curated Lesson Library
+                          {t("portal.videosDemo.eyebrow")}
                         </div>
                         <h3 className="font-display font-semibold text-lg text-white mt-1">
-                          Watch instructor demonstrations anytime
+                          {t("portal.videosDemo.title")}
                         </h3>
                       </div>
                       <span className="hidden sm:inline-flex text-xs font-mono px-3 py-1 rounded-full bg-white/10 text-white/75">
-                        HD Streaming
+                        {t("portal.videosDemo.badge")}
                       </span>
                     </div>
 
                     <div className="grid sm:grid-cols-2 gap-3.5">
-                      {PORTAL_VIDEOS.map((vid, idx) => (
+                      {videos.map((vid, idx) => (
                         <div
-                          key={vid.title}
+                          key={idx}
                           className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 hover:border-brand-400/35 transition-colors flex flex-col justify-between gap-4"
                         >
                           <div className="flex items-center justify-between">
@@ -269,7 +250,8 @@ export default function PortalShowcase() {
                             </div>
                             <div className="min-w-0">
                               <div className="text-[10px] font-mono text-white/40">
-                                LESSON 0{idx + 1}
+                                {t("portal.videosDemo.lessonPrefix")}
+                                {idx + 1}
                               </div>
                               <div className="text-sm font-semibold text-white leading-snug">
                                 {vid.title}
@@ -288,41 +270,36 @@ export default function PortalShowcase() {
                       <div className="aspect-[3/4] max-w-[230px] mx-auto rounded-2xl bg-gradient-to-br from-brand-700 via-forest-800 to-forest-950 border border-brand-400/30 p-6 flex flex-col justify-between shadow-2xl">
                         <div className="flex items-center justify-between">
                           <span className="text-[10px] font-mono uppercase tracking-widest text-brand-400">
-                            PDF Edition
+                            {t("portal.guideDemo.edition")}
                           </span>
                           <BookOpenIcon className="w-5 h-5 text-brand-400" />
                         </div>
                         <div>
                           <div className="font-display font-extrabold text-2xl tracking-tight leading-none text-white">
-                            DINIRU
+                            {t("common.brandName")}
                           </div>
                           <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-400 mt-1.5">
-                            Study Guide
+                            {t("portal.guideDemo.coverSubtitle")}
                           </div>
                           <div className="h-px w-10 bg-brand-400/50 my-4" />
                           <p className="text-xs text-white/70 leading-relaxed">
-                            Official theory notes, road signs & Sri Lankan highway code essentials.
+                            {t("portal.guideDemo.coverText")}
                           </p>
                         </div>
                       </div>
                     </div>
                     <div className="sm:col-span-7 space-y-4">
                       <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-400">
-                        Always Accessible
+                        {t("portal.guideDemo.eyebrow")}
                       </div>
                       <h3 className="font-display text-2xl font-bold text-white leading-snug">
-                        Read online or download for offline revision.
+                        {t("portal.guideDemo.title")}
                       </h3>
                       <p className="text-sm text-white/65 leading-relaxed">
-                        Review regulatory signs, warning symbols, right-of-way rules, and practical
-                        maneuver checklists directly from your phone or laptop.
+                        {t("portal.guideDemo.description")}
                       </p>
                       <ul className="space-y-2.5 pt-1">
-                        {[
-                          "Embedded desktop PDF viewer & mobile reader",
-                          "Organized for fast pre-exam revision",
-                          "Free download for enrolled students",
-                        ].map((point) => (
+                        {guidePoints.map((point) => (
                           <li key={point} className="flex items-center gap-2.5 text-sm text-white/85">
                             <span className="w-5 h-5 rounded-full bg-brand-500/20 text-brand-400 flex items-center justify-center shrink-0">
                               <CheckIcon className="w-3 h-3" />
@@ -344,11 +321,11 @@ export default function PortalShowcase() {
                         </div>
                         <div>
                           <div className="font-display font-semibold text-sm text-white">
-                            Diniru AI Teacher
+                            {t("portal.aiDemo.title")}
                           </div>
                           <div className="text-[11px] text-brand-400 flex items-center gap-1.5">
                             <span className="w-1.5 h-1.5 rounded-full bg-brand-400" />
-                            Available 24/7 inside Student Portal
+                            {t("portal.aiDemo.status")}
                           </div>
                         </div>
                       </div>
@@ -357,30 +334,25 @@ export default function PortalShowcase() {
                     <div className="space-y-3 pt-2">
                       <div className="flex justify-end">
                         <div className="max-w-[85%] rounded-2xl rounded-tr-md bg-brand-600 text-white px-4 py-3 text-sm leading-relaxed">
-                          What is the right sequence for starting smoothly on an uphill slope?
+                          {t("portal.aiDemo.q1")}
                         </div>
                       </div>
                       <div className="flex justify-start">
                         <div className="max-w-[90%] rounded-2xl rounded-tl-md bg-white/[0.06] border border-white/12 text-white/90 px-4 py-3.5 text-sm leading-relaxed space-y-2">
                           <p className="font-medium text-brand-400 text-xs uppercase tracking-wider">
-                            Diniru AI Teacher
+                            {t("portal.aiDemo.title")}
                           </p>
-                          <p>
-                            Keep the handbrake engaged, select 1st gear, and slowly raise the clutch
-                            until you feel the bite point (the hood lifts slightly). Apply gentle
-                            accelerator, release the handbrake smoothly, and ease off the clutch.
-                          </p>
+                          <p>{t("portal.aiDemo.a1")}</p>
                         </div>
                       </div>
                       <div className="flex justify-end">
                         <div className="max-w-[85%] rounded-2xl rounded-tr-md bg-brand-600 text-white px-4 py-3 text-sm leading-relaxed">
-                          Can I ask road sign questions before my written test too?
+                          {t("portal.aiDemo.q2")}
                         </div>
                       </div>
                       <div className="flex justify-start">
                         <div className="max-w-[90%] rounded-2xl rounded-tl-md bg-white/[0.06] border border-white/12 text-white/85 px-4 py-3 text-sm leading-relaxed">
-                          Yes — ask anytime about Sri Lankan traffic signs, roundabouts, stopping
-                          distances, or RMV exam tips.
+                          {t("portal.aiDemo.a2")}
                         </div>
                       </div>
                     </div>

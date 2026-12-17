@@ -1,6 +1,8 @@
 import React from "react";
 import { useAuth } from "../hooks/useAuth";
 import { Link, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import LanguageSwitcher from "./LanguageSwitcher";
 
 interface SidebarProps {
   setAiPanelOpen: (open: boolean) => void;
@@ -10,11 +12,12 @@ interface SidebarProps {
 export default function Sidebar({ setAiPanelOpen, handleLogout }: SidebarProps) {
   const { user } = useAuth();
   const location = useLocation();
+  const { t } = useTranslation();
 
   const navItems = [
     {
       path: "/dashboard/videos",
-      label: "Video Tutorials",
+      label: t("student.sidebar.videos"),
       icon: (
         <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
           <polygon points="5 3 19 12 5 21 5 3" />
@@ -23,7 +26,7 @@ export default function Sidebar({ setAiPanelOpen, handleLogout }: SidebarProps) 
     },
     {
       path: "/dashboard/exams",
-      label: "Exam Papers",
+      label: t("student.sidebar.exams"),
       icon: (
         <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
           <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" />
@@ -34,7 +37,7 @@ export default function Sidebar({ setAiPanelOpen, handleLogout }: SidebarProps) 
     },
     {
       path: "/dashboard/book",
-      label: "Study Guide Book",
+      label: t("student.sidebar.guide"),
       icon: (
         <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
           <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
@@ -57,9 +60,11 @@ export default function Sidebar({ setAiPanelOpen, handleLogout }: SidebarProps) 
           </div>
           <div>
             <div className="text-white font-black text-base tracking-tighter leading-none">
-              DINIRU<span className="text-orange-500">.</span>
+              {t("common.brandName")}<span className="text-orange-500">.</span>
             </div>
-            <div className="text-zinc-500 text-[10px] font-medium tracking-wider">STUDENT PORTAL</div>
+            <div className="text-zinc-500 text-[10px] font-medium tracking-wider">
+              {t("student.sidebar.portal")}
+            </div>
           </div>
         </div>
       </div>
@@ -71,9 +76,13 @@ export default function Sidebar({ setAiPanelOpen, handleLogout }: SidebarProps) 
             {user?.name?.[0]?.toUpperCase() || "S"}
           </div>
           <div className="min-w-0">
-            <div className="text-white text-xs font-semibold truncate">{user?.name || "Student"}</div>
+            <div className="text-white text-xs font-semibold truncate">
+              {user?.name || t("student.sidebar.studentFallback")}
+            </div>
             <div className={`text-[10px] font-medium ${user?.approved ? "text-emerald-400" : "text-amber-400"}`}>
-              {user?.approved ? "● Approved" : "● Pending"}
+              {user?.approved
+                ? `● ${t("student.sidebar.approved")}`
+                : `● ${t("student.sidebar.pending")}`}
             </div>
           </div>
         </div>
@@ -81,7 +90,9 @@ export default function Sidebar({ setAiPanelOpen, handleLogout }: SidebarProps) 
 
       {/* Nav */}
       <nav className="flex-1 px-3 py-4 space-y-1">
-        <div className="text-zinc-600 text-[9px] font-black tracking-[2px] uppercase px-3 mb-3">Navigation</div>
+        <div className="text-zinc-600 text-[9px] font-black tracking-[2px] uppercase px-3 mb-3">
+          {t("student.sidebar.navigation")}
+        </div>
         {navItems.map((item) => {
           const isActive = location.pathname === item.path;
           return (
@@ -111,13 +122,16 @@ export default function Sidebar({ setAiPanelOpen, handleLogout }: SidebarProps) 
               <path d="M8 10h8M8 14h5" strokeLinecap="round" />
             </svg>
           </span>
-          AI Teacher
+          {t("student.sidebar.aiTeacher")}
           <span className="ml-auto w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" />
         </button>
       </nav>
 
-      {/* Logout */}
-      <div className="p-3 border-t border-white/5">
+      {/* Language Switcher & Logout */}
+      <div className="p-3 border-t border-white/5 space-y-2">
+        <div className="flex justify-center">
+          <LanguageSwitcher variant="dark" />
+        </div>
         <button
           onClick={handleLogout}
           className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-zinc-500 hover:text-red-400 hover:bg-red-500/5 transition-all duration-200"
@@ -125,7 +139,7 @@ export default function Sidebar({ setAiPanelOpen, handleLogout }: SidebarProps) 
           <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
             <path strokeLinecap="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h6a2 2 0 012 2v1" />
           </svg>
-          Sign Out
+          {t("common.signOut")}
         </button>
       </div>
     </aside>

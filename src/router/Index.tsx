@@ -9,6 +9,7 @@ import VideoTutorials from "../pages/VideoTutorials";
 import ExamPapers from "../pages/ExamPapers";
 import StudyGuide from "../pages/StudyGuide";
 import { useAuth } from "../hooks/useAuth";
+import { useTranslation } from "react-i18next";
 // 🆕 Google Authentication Provider එක Import කිරීම
 import { GoogleOAuthProvider } from "@react-oauth/google";
 
@@ -20,6 +21,7 @@ type RequireAuthTypes = {
 // 🔐 Authentication & Role Guard Component
 const RequireAuth = ({ children, roles }: RequireAuthTypes) => {
   const { user, loading } = useAuth();
+  const { t } = useTranslation();
 
   if (loading) {
     return (
@@ -36,8 +38,8 @@ const RequireAuth = ({ children, roles }: RequireAuthTypes) => {
   if (roles && !roles.some((role) => user?.roles?.includes(role))) {
     return (
       <div className="text-center py-20 bg-zinc-950 h-screen text-white">
-        <h2 className="text-xl font-bold mb-2">Access Denied</h2>
-        <p className="text-zinc-400">You do not have permission to view this page.</p>
+        <h2 className="text-xl font-bold mb-2">{t("router.accessDeniedTitle")}</h2>
+        <p className="text-zinc-400">{t("router.accessDeniedDesc")}</p>
       </div>
     );
   }

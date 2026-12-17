@@ -1,9 +1,12 @@
 import React, { useState } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import api from "../service/api";
+import LanguageSwitcher from "../components/LanguageSwitcher";
 
 export default function StudentDashboard() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [aiPanelOpen, setAiPanelOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [chatLog, setChatLog] = useState<{ sender: "user" | "bot"; text: string }[]>([]);
@@ -22,7 +25,7 @@ export default function StudentDashboard() {
       const res = await api.post("/ai/ask-teacher", { question: userMsg });
       setChatLog((prev) => [...prev, { sender: "bot", text: res.data.botReply }]);
     } catch (err) {
-      setChatLog((prev) => [...prev, { sender: "bot", text: "AI Teacher is currently offline. Please try again later." }]);
+      setChatLog((prev) => [...prev, { sender: "bot", text: t("student.aiPanel.offline") }]);
     } finally {
       setLoadingAi(false);
     }
@@ -50,22 +53,23 @@ export default function StudentDashboard() {
               D
             </div>
             <span className="text-slate-800 font-black text-lg md:text-xl tracking-tight uppercase">
-              Diniru<span className="text-blue-600">.</span>
+              {t("common.brandName")}<span className="text-blue-600">.</span>
             </span>
           </div>
 
           {/* Quick AI & SignOut Toggle for Mobile layout header */}
           <div className="flex items-center gap-2 md:hidden">
+            <LanguageSwitcher variant="compact" />
             <button 
               onClick={() => setAiPanelOpen(!aiPanelOpen)}
               className={`p-2 rounded-xl text-xs font-bold transition-all border ${
                 aiPanelOpen ? "bg-orange-500 text-white border-transparent" : "bg-white text-orange-500 border-slate-200"
               }`}
             >
-              Ask AI
+              {t("student.askAiShort")}
             </button>
             <button onClick={handleLogout} className="p-2 rounded-xl text-xs font-bold text-red-500 bg-red-50">
-              Exit
+              {t("common.exit")}
             </button>
           </div>
         </div>
@@ -80,7 +84,7 @@ export default function StudentDashboard() {
                 : "text-slate-600 hover:text-blue-600 hover:bg-[#f8fafc]/80"
             }`}
           >
-            Videos
+            {t("student.tabs.videos")}
           </button>
           
           <button 
@@ -91,7 +95,7 @@ export default function StudentDashboard() {
                 : "text-slate-600 hover:text-blue-600 hover:bg-[#f8fafc]/80"
             }`}
           >
-            Exams
+            {t("student.tabs.exams")}
           </button>
           
           <button 
@@ -102,12 +106,13 @@ export default function StudentDashboard() {
                 : "text-slate-600 hover:text-blue-600 hover:bg-[#f8fafc]/80"
             }`}
           >
-            Guide Book
+            {t("student.tabs.guideBook")}
           </button>
         </nav>
 
         {/* Right Side Actions for Tablets & Desktops */}
-        <div className="hidden md:flex items-center gap-4">
+        <div className="hidden md:flex items-center gap-3">
+          <LanguageSwitcher variant="compact" />
           <button 
             onClick={() => setAiPanelOpen(!aiPanelOpen)}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold tracking-wide uppercase transition-all duration-300 shadow-sm border ${
@@ -117,14 +122,14 @@ export default function StudentDashboard() {
             }`}
           >
             <span className={`w-2 h-2 rounded-full ${aiPanelOpen ? "bg-white" : "bg-orange-500 animate-pulse"}`} />
-            Ask AI Teacher
+            {t("student.askAiTeacher")}
           </button>
 
           <button 
             onClick={handleLogout}
             className="px-4 py-2.5 rounded-xl text-xs font-extrabold tracking-wide uppercase text-red-500 hover:text-red-600 hover:bg-red-50 transition-all duration-200"
           >
-            Sign Out
+            {t("common.signOut")}
           </button>
         </div>
       </header>
@@ -154,13 +159,17 @@ export default function StudentDashboard() {
                     </svg>
                   </div>
                   <div>
-                    <div className="text-slate-800 font-black text-xs md:text-sm tracking-tight uppercase">AI Instructor</div>
+                    <div className="text-slate-800 font-black text-xs md:text-sm tracking-tight uppercase">
+                      {t("student.aiPanel.title")}
+                    </div>
                     <div className="flex items-center gap-1 mt-0.5">
                       <span className="relative flex h-1.5 w-1.5">
                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                         <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
                       </span>
-                      <span className="text-emerald-600 text-[9px] font-black tracking-widest uppercase">Live</span>
+                      <span className="text-emerald-600 text-[9px] font-black tracking-widest uppercase">
+                        {t("student.aiPanel.live")}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -181,11 +190,15 @@ export default function StudentDashboard() {
                         <path d="M12 2a10 10 0 00-7.35 16.83L3 21l2.17-1.65A10 10 0 1012 2z"/>
                       </svg>
                     </div>
-                    <p className="text-slate-800 font-extrabold text-sm md:text-base">Diniru AI Assistant</p>
-                    <p className="text-slate-500 text-[11px] mt-1 max-w-[220px]">Ask any driving or rules question right now.</p>
+                    <p className="text-slate-800 font-extrabold text-sm md:text-base">
+                      {t("student.aiPanel.assistantName")}
+                    </p>
+                    <p className="text-slate-500 text-[11px] mt-1 max-w-[220px]">
+                      {t("student.aiPanel.promptHint")}
+                    </p>
                     
                     <div className="mt-4 flex flex-col gap-1.5 w-full max-w-[260px]">
-                      {["What is a double yellow line?", "School zone speed limit?"].map((s) => (
+                      {(t("student.aiPanel.suggestions", { returnObjects: true }) as string[]).map((s) => (
                         <button key={s} onClick={() => setQuestion(s)} className="text-left px-3 py-2.5 rounded-xl border border-slate-200 bg-[#f8fafc] text-slate-600 text-[11px] font-bold hover:text-orange-600 transition shadow-sm">{s}</button>
                       ))}
                     </div>
@@ -219,7 +232,7 @@ export default function StudentDashboard() {
               {/* Input Form */}
               <form onSubmit={handleAskAi} className="p-3 md:p-4 border-t border-slate-200/60 bg-[#f8fafc] shrink-0">
                 <div className="flex items-center gap-2 bg-slate-100/80 border border-slate-200 rounded-xl px-3 py-2 focus-within:bg-[#f8fafc] focus-within:ring-4 focus-within:ring-orange-500/5 transition duration-200">
-                  <input type="text" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask a question…" className="flex-1 bg-transparent text-slate-800 placeholder-slate-400 text-[11px] md:text-xs font-bold focus:outline-none" />
+                  <input type="text" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={t("student.aiPanel.placeholder")} className="flex-1 bg-transparent text-slate-800 placeholder-slate-400 text-[11px] md:text-xs font-bold focus:outline-none" />
                   <button type="submit" disabled={!question.trim() || loadingAi} className="w-7 h-7 bg-gradient-to-r from-orange-500 to-amber-500 rounded-lg flex items-center justify-center shrink-0 shadow-md">
                     <svg width="12" height="12" fill="none" stroke="white" viewBox="0 0 24 24" strokeWidth="2.5">
                       <path strokeLinecap="round" d="M22 2L11 13M22 2L15 22l-4-9-9-4 20-7z"/>

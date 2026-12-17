@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import api from "../service/api";
 import { useAuth } from "../hooks/useAuth";
 import Header from "../components/Header";
@@ -9,6 +10,7 @@ export default function ExamPapers({
   setAiPanelOpen: (open: boolean) => void;
 }) {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const [examPapers, setExamPapers] = useState([]);
   const [examPage, setExamPage] = useState(1);
   const [examTotalPages, setExamTotalPages] = useState(1);
@@ -35,9 +37,7 @@ export default function ExamPapers({
 
   const handleStartExam = async (id: string) => {
     if (!user?.approved) {
-      alert(
-        "Access Denied! Your account is pending admin approval to attempt exam papers. 🔐",
-      );
+      alert(t("exams.accessDeniedAlert"));
       return;
     }
     try {
@@ -59,7 +59,7 @@ export default function ExamPapers({
 
     // Check if all questions are answered
     if (Object.keys(selectedAnswers).length < selectedPaper.questions.length) {
-      alert("Please answer all questions before submitting!");
+      alert(t("exams.answerAllAlert"));
       return;
     }
 
@@ -82,11 +82,11 @@ export default function ExamPapers({
   return (
     <div className="flex-1 flex flex-col overflow-y-auto bg-gradient-to-b from-[#f8fafc] via-[#f1f5f9] to-indigo-50/30">
       <Header
-        title={selectedPaper ? selectedPaper.title : "Theory Exam Papers"}
+        title={selectedPaper ? selectedPaper.title : t("exams.headerTitle")}
         description={
           selectedPaper
-            ? "Answer all questions carefully"
-            : "Practice Sri Lankan road rules exam papers"
+            ? t("exams.takingDesc")
+            : t("exams.headerDesc")
         }
         setAiPanelOpen={setAiPanelOpen}
       />
@@ -110,8 +110,7 @@ export default function ExamPapers({
                   <line x1="12" y1="17" x2="12.01" y2="17" />
                 </svg>
                 <span className="text-amber-700 text-xs font-bold leading-normal">
-                  Your account is pending admin approval. Exam access is
-                  restricted.
+                  {t("exams.pendingBanner")}
                 </span>
               </div>
             )}
@@ -137,17 +136,16 @@ export default function ExamPapers({
                     </svg>
                   </div>
                   <h3 className="text-slate-800 font-extrabold text-sm mb-1.5">
-                    {paper.title || "Driving Theory Paper"}
+                    {paper.title || t("exams.fallbackTitle")}
                   </h3>
                   <p className="text-slate-500 text-xs leading-relaxed flex-1">
-                    Prepare yourself for the final exam by attending this model
-                    paper.
+                    {t("exams.cardDesc")}
                   </p>
                   <button
                     onClick={() => handleStartExam(paper._id)}
                     className="mt-5 w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:opacity-95 text-white py-2.5 rounded-xl text-xs font-extrabold tracking-wide uppercase transition-all shadow-md shadow-orange-500/10 active:scale-98"
                   >
-                    Start Exam →
+                    {t("exams.startExam")}
                   </button>
                 </div>
               ))}
@@ -160,17 +158,17 @@ export default function ExamPapers({
                   onClick={() => setExamPage((p) => p - 1)}
                   className="px-4 py-2 bg-white border border-slate-200 text-slate-600 rounded-xl text-xs font-bold disabled:opacity-40 hover:bg-slate-50 transition shadow-sm"
                 >
-                  ← Prev
+                  ← {t("common.prev")}
                 </button>
                 <span className="text-slate-500 text-xs font-semibold">
-                  Page {examPage} of {examTotalPages}
+                  {t("common.pageOf", { page: examPage, total: examTotalPages })}
                 </span>
                 <button
                   disabled={examPage === examTotalPages}
                   onClick={() => setExamPage((p) => p + 1)}
                   className="px-4 py-2 bg-white border border-slate-200 text-slate-600 rounded-xl text-xs font-bold disabled:opacity-40 hover:bg-slate-50 transition shadow-sm"
                 >
-                  Next →
+                  {t("common.next")} →
                 </button>
               </div>
             )}
@@ -184,7 +182,7 @@ export default function ExamPapers({
                     {selectedPaper.title}
                   </h2>
                   <p className="text-slate-400 text-xs font-bold mt-0.5">
-                    {selectedPaper.questions?.length} Questions Available
+                    {t("exams.questionsAvailable", { count: selectedPaper.questions?.length || 0 })}
                   </p>
                 </div>
                 <button
@@ -202,7 +200,7 @@ export default function ExamPapers({
                     <line x1="18" y1="6" x2="6" y2="18" />
                     <line x1="6" y1="6" x2="18" y2="18" />
                   </svg>
-                  <span className="hidden sm:inline">Close</span>
+                  <span className="hidden sm:inline">{t("common.close")}</span>
                 </button>
               </div>
 
@@ -223,7 +221,7 @@ export default function ExamPapers({
                       <div className="mb-4 max-w-[160px] sm:max-w-[180px] bg-white p-2 border border-slate-200 rounded-xl shadow-sm">
                         <img
                           src={q.imageUrl}
-                          alt={`Question ${qIdx + 1} Sign`}
+                          alt={t("exams.signAlt", { num: qIdx + 1 })}
                           className="w-full h-auto object-contain rounded-lg"
                         />
                       </div>
@@ -254,14 +252,16 @@ export default function ExamPapers({
 
               <div className="px-5 py-4 sm:px-7 sm:py-5 border-t border-slate-100 flex flex-col sm:flex-row gap-3 sm:gap-0 justify-between items-center bg-slate-50/50">
                 <span className="text-slate-400 text-xs font-bold order-2 sm:order-1">
-                  {Object.keys(selectedAnswers).length} /{" "}
-                  {selectedPaper.questions?.length} Answered
+                  {t("exams.answeredCount", {
+                    answered: Object.keys(selectedAnswers).length,
+                    total: selectedPaper.questions?.length || 0,
+                  })}
                 </span>
                 <button
                   onClick={handleSubmitExam}
                   className="w-full sm:w-auto bg-gradient-to-r from-orange-500 to-amber-500 hover:opacity-95 text-white px-8 py-2.5 rounded-xl text-xs font-extrabold tracking-wide uppercase shadow-md shadow-orange-500/10 order-1 sm:order-2 text-center"
                 >
-                  Submit Answers
+                  {t("exams.submitAnswers")}
                 </button>
               </div>
             </div>
@@ -273,10 +273,10 @@ export default function ExamPapers({
                     {examResult.passed ? "🎉" : "😥"}
                   </div>
                   <h3 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight">
-                    Exam Evaluated!
+                    {t("exams.evaluatedTitle")}
                   </h3>
                   <p className="text-slate-400 text-xs font-bold mt-0.5 mb-5">
-                    Your performance result
+                    {t("exams.evaluatedDesc")}
                   </p>
 
                   <div className="mb-5 p-4 sm:p-5 bg-slate-50 rounded-2xl border border-slate-100">
@@ -288,7 +288,7 @@ export default function ExamPapers({
                   <span
                     className={`inline-block px-4 py-1.5 rounded-full text-[10px] font-black tracking-widest uppercase ${examResult.passed ? "bg-emerald-50 text-emerald-600 border border-emerald-200" : "bg-red-50 text-red-600 border border-red-200"}`}
                   >
-                    {examResult.passed ? "✓ Passed" : "✕ Failed"}
+                    {examResult.passed ? t("exams.passed") : t("exams.failed")}
                   </span>
 
                   <button
@@ -298,7 +298,7 @@ export default function ExamPapers({
                     }}
                     className="mt-6 w-full bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-3 rounded-xl text-xs uppercase tracking-wider transition shadow-sm"
                   >
-                    Back to Exam Papers
+                    {t("exams.backToPapers")}
                   </button>
                 </div>
               </div>

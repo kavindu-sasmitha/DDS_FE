@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import api from "../service/api";
 import Header from "../components/Header";
 
 export default function VideoTutorials({ setAiPanelOpen }: { setAiPanelOpen: (open: boolean) => void }) {
+  const { t } = useTranslation();
   const [videos, setVideos] = useState([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -36,8 +38,8 @@ export default function VideoTutorials({ setAiPanelOpen }: { setAiPanelOpen: (op
   return (
     <div className="flex-1 flex flex-col overflow-y-auto bg-gradient-to-b from-[#f8fafc] via-[#f1f5f9] to-indigo-50/30">
       <Header 
-        title="Video Tutorials" 
-        description="Watch and learn your driving lessons" 
+        title={t("videos.headerTitle")} 
+        description={t("videos.headerDesc")} 
         setAiPanelOpen={setAiPanelOpen} 
       />
       
@@ -66,7 +68,7 @@ export default function VideoTutorials({ setAiPanelOpen }: { setAiPanelOpen: (op
                     />
                   ) : (
                     <div className="absolute inset-0 flex items-center justify-center text-slate-500 text-xs">
-                      No Video URL Available
+                      {t("videos.noUrl")}
                     </div>
                   )}
                   
@@ -96,7 +98,7 @@ export default function VideoTutorials({ setAiPanelOpen }: { setAiPanelOpen: (op
                     rel="noreferrer" 
                     className="mt-5 flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl text-xs font-bold transition-all uppercase tracking-wide border border-slate-200"
                   >
-                    Open on YouTube ↗
+                    {t("videos.openYoutube")}
                   </a>
                 </div>
               </div>
@@ -113,7 +115,7 @@ export default function VideoTutorials({ setAiPanelOpen }: { setAiPanelOpen: (op
                 onClick={() => setPage(p => p - 1)} 
                 className="px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold disabled:opacity-40 disabled:hover:bg-white hover:bg-slate-50 transition shadow-sm"
               >
-                ← Previous
+                ← {t("common.previous")}
               </button>
               
               <span className="text-slate-400 text-xs font-bold sm:hidden">
@@ -125,12 +127,12 @@ export default function VideoTutorials({ setAiPanelOpen }: { setAiPanelOpen: (op
                 onClick={() => setPage(p => p + 1)} 
                 className="px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold disabled:opacity-40 disabled:hover:bg-white hover:bg-slate-50 transition shadow-sm"
               >
-                Next →
+                {t("common.next")} →
               </button>
             </div>
             
             <span className="hidden sm:inline text-slate-400 text-xs font-bold">
-              Page {page} of {totalPages}
+              {t("common.pageOf", { page, total: totalPages })}
             </span>
           </div>
         )}

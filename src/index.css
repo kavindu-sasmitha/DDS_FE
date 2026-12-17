@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
-  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Noto Sans Sinhala", "Inter", system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", "Noto Sans Sinhala", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
   --color-forest-950: #041d12;
@@ -31,6 +31,18 @@
   h4,
   .font-display {
     font-family: var(--font-display);
+  }
+
+  /* Give Sinhala vowel ascenders/descenders generous vertical breathing room */
+  html[lang="si"] h1,
+  html[lang="si"] h2,
+  html[lang="si"] h3 {
+    line-height: 1.28;
+    letter-spacing: -0.01em;
+  }
+
+  html[lang="si"] body {
+    line-height: 1.6;
   }
 
   ::selection {

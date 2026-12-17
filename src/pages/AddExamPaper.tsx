@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import api from "../service/api";
 
 export default function AddExamPaper() {
+  const { t } = useTranslation();
   const [examTitle, setExamTitle] = useState("");
   const [questions, setQuestions] = useState<any[]>([
     {
@@ -81,7 +83,7 @@ export default function AddExamPaper() {
     const payload = { title: examTitle, questions };
     try {
       await api.post("/exams/create", payload);
-      setExamSuccess("Exam Paper created and published successfully..! 🎉");
+      setExamSuccess(t("admin.addExam.publishSuccess"));
       setExamTitle("");
       setQuestions([
         {
@@ -94,22 +96,22 @@ export default function AddExamPaper() {
       fetchExamPapers(); // refresh list
     } catch (err) {
       console.error("Failed to create exam paper:", err);
-      alert("Failed to publish exam. Please try again.");
+      alert(t("admin.addExam.publishFailed"));
     }
   };
 
   // Delete Exam Paper (Updated to match Backend Route: /exams/papers/:id)
   const handleDeleteExam = async (examId: string) => {
-    if (!window.confirm("Are you sure you want to delete this exam paper?")) return;
+    if (!window.confirm(t("admin.addExam.deleteConfirm"))) return;
     try {
       // Backend එකේ delete route එක router.delete("/papers/:id") නිසා path එක වෙනස් කරා
       await api.delete(`/exams/papers/${examId}`);
-      setDeleteSuccess("Exam paper deleted successfully.");
+      setDeleteSuccess(t("admin.addExam.deleteSuccess"));
       fetchExamPapers(); // මැකුණට පස්සේ අලුත් ලිස්ට් එක refresh කරනවා
       setTimeout(() => setDeleteSuccess(""), 3000);
     } catch (err: any) {
       console.error(err);
-      alert(err.response?.data?.message || "Failed to delete exam paper.");
+      alert(err.response?.data?.message || t("admin.addExam.deleteFailed"));
     }
   };
 
@@ -117,10 +119,10 @@ export default function AddExamPaper() {
     <div className="max-w-4xl">
       <div className="mb-6">
         <h1 className="text-3xl font-extrabold text-gray-900">
-          Create Theory Exam Paper
+          {t("admin.addExam.title")}
         </h1>
         <p className="text-gray-500 text-sm mt-1">
-          Build a dynamic MCQ evaluation structure with answers for student access, or manage existing papers.
+          {t("admin.addExam.subtitle")}
         </p>
       </div>
 
@@ -134,21 +136,21 @@ export default function AddExamPaper() {
         <form onSubmit={handlePublishExamPaper} className="space-y-6 text-xs">
           <div>
             <label className="block text-gray-600 font-semibold mb-1">
-              Exam Paper Title
+              {t("admin.addExam.paperTitle")}
             </label>
             <input
               type="text"
               required
               value={examTitle}
               onChange={(e) => setExamTitle(e.target.value)}
-              placeholder="e.g., Light Vehicle Theory Test - 01"
+              placeholder={t("admin.addExam.paperTitlePlaceholder")}
               className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-xs focus:ring-2 focus:ring-slate-800 focus:outline-none"
             />
           </div>
 
           <div className="space-y-6 border-t border-gray-100 pt-4">
             <h3 className="text-sm font-bold text-gray-800 mb-2">
-              MCQ Questions Stack
+              {t("admin.addExam.stackTitle")}
             </h3>
 
             {questions.map((q, qIdx) => (
@@ -162,7 +164,7 @@ export default function AddExamPaper() {
 
                 <div>
                   <label className="block text-gray-600 font-semibold mb-1">
-                    Question Statement
+                    {t("admin.addExam.questionLabel")}
                   </label>
                   <input
                     type="text"
@@ -171,15 +173,15 @@ export default function AddExamPaper() {
                     onChange={(e) =>
                       handleQuestionTextChange(qIdx, e.target.value)
                     }
-                    placeholder="Type the question here..."
+                    placeholder={t("admin.addExam.questionPlaceholder")}
                     className="w-full border border-gray-200 rounded-xl px-4 py-2 bg-white focus:ring-2 focus:ring-slate-800 focus:outline-none"
                   />
                 </div>
 
                 <div>
                   <label className="block text-gray-600 font-semibold mb-1">
-                    Traffic Sign Image URL{" "}
-                    <span className="text-gray-400 font-normal">(Optional)</span>
+                    {t("admin.addExam.imageUrlLabel")}{" "}
+                    <span className="text-gray-400 font-normal">{t("admin.addExam.optional")}</span>
                   </label>
                   <input
                     type="url"
@@ -187,7 +189,7 @@ export default function AddExamPaper() {
                     onChange={(e) =>
                       handleQuestionImageUrlChange(qIdx, e.target.value)
                     }
-                    placeholder="e.g., https://your-storage.com/signs/u-turn.png"
+                    placeholder={t("admin.addExam.imageUrlPlaceholder")}
                     className="w-full border border-gray-200 rounded-xl px-4 py-2 bg-white focus:ring-2 focus:ring-slate-800 focus:outline-none"
                   />
                 </div>
@@ -196,7 +198,7 @@ export default function AddExamPaper() {
                   {q.options.map((opt: string, oIdx: number) => (
                     <div key={oIdx}>
                       <label className="block text-gray-500 text-[10px] mb-0.5">
-                        Option {oIdx + 1}
+                        {t("admin.addExam.optionLabel", { num: oIdx + 1 })}
                       </label>
                       <input
                         type="text"
@@ -205,7 +207,7 @@ export default function AddExamPaper() {
                         onChange={(e) =>
                           handleOptionTextChange(qIdx, oIdx, e.target.value)
                         }
-                        placeholder={`Answer choice ${oIdx + 1}`}
+                        placeholder={t("admin.addExam.optionPlaceholder", { num: oIdx + 1 })}
                         className="w-full border border-gray-200 rounded-xl px-3 py-1.5 bg-white focus:ring-2 focus:ring-slate-800 focus:outline-none"
                       />
                     </div>
@@ -214,7 +216,7 @@ export default function AddExamPaper() {
 
                 <div className="w-full md:w-1/2 pt-2">
                   <label className="block text-gray-600 font-semibold mb-1">
-                    Correct Answer Index
+                    {t("admin.addExam.correctLabel")}
                   </label>
                   <select
                     value={q.correctOptionIndex}
@@ -223,10 +225,10 @@ export default function AddExamPaper() {
                     }
                     className="w-full border border-gray-200 rounded-xl px-3 py-1.5 bg-white focus:ring-2 focus:ring-slate-800 focus:outline-none"
                   >
-                    <option value={0}>Option 1 is correct</option>
-                    <option value={1}>Option 2 is correct</option>
-                    <option value={2}>Option 3 is correct</option>
-                    <option value={3}>Option 4 is correct</option>
+                    <option value={0}>{t("admin.addExam.correctOption", { num: 1 })}</option>
+                    <option value={1}>{t("admin.addExam.correctOption", { num: 2 })}</option>
+                    <option value={2}>{t("admin.addExam.correctOption", { num: 3 })}</option>
+                    <option value={3}>{t("admin.addExam.correctOption", { num: 4 })}</option>
                   </select>
                 </div>
               </div>
@@ -239,13 +241,13 @@ export default function AddExamPaper() {
               onClick={handleAddQuestionRow}
               className="bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 font-semibold px-4 py-2 rounded-xl transition shadow-sm"
             >
-              ➕ Add Question
+              ➕ {t("admin.addExam.addQuestion")}
             </button>
             <button
               type="submit"
               className="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-xl transition shadow-md"
             >
-              Publish Exam Paper
+              {t("admin.addExam.publishBtn")}
             </button>
           </div>
         </form>
@@ -254,7 +256,7 @@ export default function AddExamPaper() {
       {/* Existing Exam Papers List with Delete */}
       <div>
         <h2 className="text-xl font-bold text-gray-800 mb-4">
-          Published Exam Papers
+          {t("admin.addExam.listTitle")}
         </h2>
         {deleteSuccess && (
           <div className="text-green-700 bg-green-50 border border-green-200 p-2.5 rounded-xl mb-4 text-xs font-semibold">
@@ -263,20 +265,20 @@ export default function AddExamPaper() {
         )}
         {loading ? (
           <div className="text-center py-6 text-xs text-gray-500 animate-pulse">
-            Loading exam papers...
+            {t("admin.addExam.loading")}
           </div>
         ) : examPapers.length === 0 ? (
           <div className="text-center py-8 bg-white border border-dashed border-gray-200 rounded-2xl">
-            <p className="text-gray-500 text-xs">No exam papers published yet.</p>
+            <p className="text-gray-500 text-xs">{t("admin.addExam.empty")}</p>
           </div>
         ) : (
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-gray-100 bg-gray-50">
-                  <th className="p-3 font-semibold text-gray-600">Title</th>
-                  <th className="p-3 font-semibold text-gray-600">Questions</th>
-                  <th className="p-3 font-semibold text-gray-600 text-right">Action</th>
+                  <th className="p-3 font-semibold text-gray-600">{t("admin.addExam.colTitle")}</th>
+                  <th className="p-3 font-semibold text-gray-600">{t("admin.addExam.colQuestions")}</th>
+                  <th className="p-3 font-semibold text-gray-600 text-right">{t("admin.addExam.colAction")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
@@ -286,14 +288,14 @@ export default function AddExamPaper() {
                       {exam.title}
                     </td>
                     <td className="p-3 text-gray-500">
-                      {exam.questions?.length || 0} questions
+                      {t("admin.addExam.questionsCount", { count: exam.questions?.length || 0 })}
                     </td>
                     <td className="p-3 text-right">
                       <button
                         onClick={() => handleDeleteExam(exam._id)}
                         className="bg-red-50 hover:bg-red-100 text-red-600 font-bold px-3 py-1.5 rounded-lg transition text-[10px]"
                       >
-                        Delete
+                        {t("common.delete")}
                       </button>
                     </td>
                   </tr>

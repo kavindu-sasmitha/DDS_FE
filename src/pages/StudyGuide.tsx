@@ -1,15 +1,17 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import diniruBook from "../assets/pdf/diniru-guide.pdf";
 import Header from "../components/Header";
 
 export default function StudyGuide({ setAiPanelOpen }: { setAiPanelOpen: (open: boolean) => void }) {
+  const { t } = useTranslation();
   const pdfUrl = diniruBook;
 
   return (
     <div className="flex-1 flex flex-col overflow-y-auto bg-gradient-to-b from-[#f8fafc] via-[#f1f5f9] to-indigo-50/30">
       <Header 
-        title="Diniru Driving School - Study Guide" 
-        description="Read your theory book and highway code guidelines" 
+        title={t("studyGuide.headerTitle")} 
+        description={t("studyGuide.headerDesc")} 
         setAiPanelOpen={setAiPanelOpen} 
       />
       
@@ -21,7 +23,7 @@ export default function StudyGuide({ setAiPanelOpen }: { setAiPanelOpen: (open: 
           <div className="px-5 py-4 bg-slate-50 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
             <span className="text-slate-700 text-xs font-bold flex items-center gap-2">
               <span className="w-2 h-2 bg-orange-500 rounded-full animate-pulse" />
-              Diniru Theory Book (PDF)
+              {t("studyGuide.pdfLabel")}
             </span>
             <a 
               href={pdfUrl} 
@@ -31,7 +33,7 @@ export default function StudyGuide({ setAiPanelOpen }: { setAiPanelOpen: (open: 
               <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
               </svg>
-              Download PDF
+              {t("studyGuide.downloadPdf")}
             </a>
           </div>
 
@@ -45,9 +47,9 @@ export default function StudyGuide({ setAiPanelOpen }: { setAiPanelOpen: (open: 
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
                 </svg>
               </div>
-              <h4 className="text-slate-800 font-extrabold text-sm mb-1">Read on your Mobile Device</h4>
+              <h4 className="text-slate-800 font-extrabold text-sm mb-1">{t("studyGuide.mobileTitle")}</h4>
               <p className="text-slate-400 text-xs max-w-xs leading-relaxed mb-6">
-                Mobile browsers restrict embedded PDF viewing. Tap below to download or view full-screen safely.
+                {t("studyGuide.mobileDesc")}
               </p>
               <a 
                 href={pdfUrl}
@@ -55,7 +57,7 @@ export default function StudyGuide({ setAiPanelOpen }: { setAiPanelOpen: (open: 
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-wide px-6 py-3 rounded-xl shadow-sm transition"
               >
-                Open Full Book ↗
+                {t("studyGuide.openFullBook")}
               </a>
             </div>
 
@@ -64,7 +66,7 @@ export default function StudyGuide({ setAiPanelOpen }: { setAiPanelOpen: (open: 
               <iframe
                 src={`${pdfUrl}#toolbar=1`}
                 className="w-full h-full border-none"
-                title="Diniru Driving School Study Book"
+                title={t("studyGuide.iframeTitle")}
               />
             </div>
 

@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 
 interface HeaderProps {
   title: string;
@@ -7,6 +8,7 @@ interface HeaderProps {
 }
 
 export default function Header({ title, description, setAiPanelOpen }: HeaderProps) {
+  const { t } = useTranslation();
   return (
     <div className="sticky top-0 z-10 bg-zinc-950/80 backdrop-blur-xl border-b border-white/5 px-8 py-4 flex items-center justify-between">
       <div>
@@ -18,7 +20,7 @@ export default function Header({ title, description, setAiPanelOpen }: HeaderPro
         className="flex items-center gap-2 px-4 py-2 bg-orange-500/10 border border-orange-500/20 hover:bg-orange-500/20 text-orange-400 text-xs font-bold rounded-xl transition-all"
       >
         <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" />
-        Ask AI Teacher
+        {t("student.askAiTeacher")}
       </button>
     </div>
   );

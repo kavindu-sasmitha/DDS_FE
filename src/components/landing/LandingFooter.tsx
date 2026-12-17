@@ -1,10 +1,13 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { CONTACT } from "./data";
 import { BrandMark, ClockIcon, MapPinIcon, PhoneIcon } from "./Icons";
+import LanguageSwitcher from "../LanguageSwitcher";
 
 export default function LandingFooter() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   return (
     <footer className="bg-forest-950 text-white border-t border-white/10">
@@ -18,43 +21,43 @@ export default function LandingFooter() {
               </div>
               <div className="leading-none">
                 <div className="font-display text-xl font-extrabold tracking-tight text-white">
-                  DINIRU
+                  {t("common.brandName")}
                 </div>
-                <div className="text-[10px] font-semibold tracking-[0.2em] uppercase text-brand-400 mt-1">
-                  Driving School
+                <div className="text-[10px] font-semibold tracking-[0.18em] uppercase text-brand-400 mt-1">
+                  {t("common.brandTagline")}
                 </div>
               </div>
             </a>
             <p className="text-sm text-white/60 leading-relaxed max-w-xs">
-              RMV-certified practical and theory driving education built for calm, confident, and
-              responsible drivers across Sri Lanka.
+              {t("footer.bio")}
             </p>
+            <LanguageSwitcher variant="dark" />
           </div>
 
           {/* Training */}
           <div className="lg:col-span-2">
             <h4 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/45 mb-4">
-              Training
+              {t("footer.trainingTitle")}
             </h4>
             <ul className="space-y-2.5 text-sm text-white/75">
               <li>
                 <a href="#about" className="hover:text-brand-400 transition-colors">
-                  Why Diniru
+                  {t("footer.whyDiniru")}
                 </a>
               </li>
               <li>
                 <a href="#packages" className="hover:text-brand-400 transition-colors">
-                  Packages
+                  {t("footer.packages")}
                 </a>
               </li>
               <li>
                 <a href="#process" className="hover:text-brand-400 transition-colors">
-                  How It Works
+                  {t("footer.howItWorks")}
                 </a>
               </li>
               <li>
                 <a href="#instructors" className="hover:text-brand-400 transition-colors">
-                  Instructors
+                  {t("footer.instructors")}
                 </a>
               </li>
             </ul>
@@ -63,7 +66,7 @@ export default function LandingFooter() {
           {/* Student Portal */}
           <div className="lg:col-span-3">
             <h4 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/45 mb-4">
-              Student Portal
+              {t("footer.portalTitle")}
             </h4>
             <ul className="space-y-2.5 text-sm text-white/75">
               <li>
@@ -72,7 +75,7 @@ export default function LandingFooter() {
                   onClick={() => navigate("/login")}
                   className="hover:text-brand-400 transition-colors cursor-pointer"
                 >
-                  Student Sign In
+                  {t("footer.studentSignIn")}
                 </button>
               </li>
               <li>
@@ -81,17 +84,17 @@ export default function LandingFooter() {
                   onClick={() => navigate("/register")}
                   className="hover:text-brand-400 transition-colors cursor-pointer"
                 >
-                  Create Account
+                  {t("footer.createAccount")}
                 </button>
               </li>
               <li>
                 <a href="#portal" className="hover:text-brand-400 transition-colors">
-                  Mock Exams & Videos
+                  {t("footer.mockExamsVideos")}
                 </a>
               </li>
               <li>
                 <a href="#faq" className="hover:text-brand-400 transition-colors">
-                  Common Questions
+                  {t("footer.commonQuestions")}
                 </a>
               </li>
             </ul>
@@ -100,7 +103,7 @@ export default function LandingFooter() {
           {/* Contact */}
           <div className="lg:col-span-3">
             <h4 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/45 mb-4">
-              Contact
+              {t("footer.contactTitle")}
             </h4>
             <ul className="space-y-3 text-sm text-white/75">
               <li>
@@ -109,28 +112,26 @@ export default function LandingFooter() {
                   className="inline-flex items-center gap-2.5 hover:text-brand-400 transition-colors font-semibold text-white"
                 >
                   <PhoneIcon className="w-4 h-4 text-brand-400 shrink-0" />
-                  {CONTACT.phoneDisplay}
+                  {t("common.phoneDisplay")}
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <MapPinIcon className="w-4 h-4 text-brand-400 shrink-0" />
-                <span>{CONTACT.region}</span>
+                <span>{t("common.region")}</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <ClockIcon className="w-4 h-4 text-brand-400 shrink-0" />
-                <span>{CONTACT.hours}</span>
+                <span>{t("common.hours")}</span>
               </li>
             </ul>
           </div>
         </div>
 
         <div className="mt-14 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/45">
-          <div>
-            © {new Date().getFullYear()} Diniru Driving School. All rights reserved.
-          </div>
+          <div>{t("footer.rights", { year: new Date().getFullYear() })}</div>
           <div className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-brand-400" />
-            RMV Certified Driver Training · Established 2010
+            {t("footer.badge")}
           </div>
         </div>
       </div>

@@ -1,0 +1,667 @@
+{
+  "common": {
+    "pageTitle": "Diniru Driving School — RMV Certified Driver Training",
+    "brandName": "DINIRU",
+    "brandTagline": "Driving School",
+    "switchLanguage": "Switch language",
+    "phoneDisplay": "047 228 8800",
+    "region": "Sooriyawewa, Sri Lanka",
+    "hours": "Mon – Sun · 6:30 AM – 7:00 PM",
+    "callNow": "Call Now",
+    "close": "Close",
+    "search": "Search",
+    "clear": "Clear",
+    "delete": "Delete",
+    "signOut": "Sign Out",
+    "logout": "Logout",
+    "exit": "Exit",
+    "prev": "Prev",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {{page}} of {{total}}",
+    "na": "N/A"
+  },
+  "nav": {
+    "packages": "Packages",
+    "portal": "Portal",
+    "process": "Process",
+    "instructors": "Instructors",
+    "faq": "FAQ",
+    "signIn": "Sign In",
+    "getStarted": "Get Started",
+    "callLabel": "Call {{phone}}",
+    "toggleMenu": "Toggle navigation menu"
+  },
+  "hero": {
+    "badge": "RMV Certified · Now Enrolling",
+    "titleStart": "Learn to drive with calm,",
+    "titleHighlight": "certified",
+    "titleEnd": "confidence.",
+    "subtitle": "Structured practical lessons in modern dual-controlled vehicles, paired with online video tutorials, RMV mock exams, and 24/7 AI theory support.",
+    "explorePackages": "Explore Packages",
+    "studentPortalSignIn": "Student Portal Sign In",
+    "trustGov": "Government Approved",
+    "trustFleet": "15+ Dual-Control Vehicles",
+    "trustExams": "Online Mock Exams",
+    "cardEyebrow": "Student Outcomes",
+    "cardTitle": "Trusted Since 2010",
+    "passRateLabel": "RMV Pass Rate",
+    "trainedLabel": "Drivers Trained"
+  },
+  "stats": {
+    "students": {
+      "value": "50,000+",
+      "label": "Students Licensed",
+      "detail": "Since 2010"
+    },
+    "passRate": {
+      "value": "99%",
+      "label": "Pass Rate",
+      "detail": "RMV practical & theory"
+    },
+    "vehicles": {
+      "value": "15+",
+      "label": "Dual-Control Cars",
+      "detail": "Maintained weekly"
+    },
+    "experience": {
+      "value": "12+",
+      "label": "Years Experience",
+      "detail": "Certified instructors"
+    }
+  },
+  "about": {
+    "imageAlt": "Right-hand-drive training vehicle cabin on a calm sunlit road in Sri Lanka",
+    "established": "Established 2010",
+    "photoCaption": "Calm, one-on-one practical coaching",
+    "eyebrow": "Why Diniru Driving School",
+    "title": "Your partner in safe, confident driving for life.",
+    "description": "Learning to drive shouldn't feel rushed or stressful. We combine patient RMV-certified instruction, well-maintained dual-control cars, and a modern digital study platform so every learner becomes a genuinely safe, exam-ready driver.",
+    "advantages": {
+      "dual-control": {
+        "title": "Dual-Control Safety",
+        "description": "Every training vehicle is fitted with instructor-side brake and clutch pedals so beginners learn calmly in real traffic.",
+        "tag": "Safety First"
+      },
+      "flexible": {
+        "title": "Flexible Scheduling",
+        "description": "Early morning, evening, and weekend slots tailored around school, university, and work commitments.",
+        "tag": "7 Days a Week"
+      },
+      "portal": {
+        "title": "24/7 Student Portal",
+        "description": "Access curated video lessons, downloadable study guides, timed RMV mock papers, and our AI Theory Teacher anytime.",
+        "tag": "Digital Learning"
+      },
+      "rmv-ready": {
+        "title": "RMV Test Mastery",
+        "description": "Structured practice on real test maneuvers, road signs, reverse parking, and examiner checklists before exam day.",
+        "tag": "99% Pass Rate"
+      }
+    }
+  },
+  "packages": {
+    "eyebrow": "Training Packages",
+    "title": "Choose the plan built for your journey.",
+    "descriptionBefore": "Every course includes RMV-aligned guidance and dual-control vehicles. Inspect any syllabus below or call",
+    "descriptionAfter": "for current fees.",
+    "scheduleLabel": "Schedule",
+    "enrolling": "Enrolling",
+    "enrollIn": "Enroll in {{name}}",
+    "viewDetails": "View Full Syllabus Details →",
+    "modal": {
+      "closeLabel": "Close package details",
+      "bestFor": "Best suited for:",
+      "syllabusHeading": "Training Syllabus Breakdown",
+      "portalHeading": "Included Online Portal Access",
+      "enrollNow": "Enroll Now",
+      "askFees": "Ask About Fees · {{phone}}"
+    },
+    "items": {
+      "basic": {
+        "name": "Basic Package",
+        "shortName": "Basic",
+        "subtitle": "Essential Foundations",
+        "summary": "Practical instruction covering core vehicle control, road signs, RMV test procedures, and defensive driving fundamentals.",
+        "idealFor": "Learners with some road familiarity preparing for the RMV test.",
+        "durationNote": "Focused core practical sessions",
+        "highlights": [
+          "Core vehicle handling & lane discipline",
+          "Road signs & highway code walkthrough",
+          "RMV written & practical test overview",
+          "Online Study Guide PDF & mock papers"
+        ],
+        "syllabus": [
+          {
+            "title": "Cockpit & Controls Mastery",
+            "detail": "Seating, mirror alignment, clutch control, gear transitions, and smooth braking."
+          },
+          {
+            "title": "Road Signs & Rules",
+            "detail": "Essential regulatory, warning, and informatory road signs tested in Sri Lanka."
+          },
+          {
+            "title": "Test Maneuvers",
+            "detail": "Guided practice for starting on a slope, reverse parking, and signaling."
+          },
+          {
+            "title": "Exam Readiness Check",
+            "detail": "One-on-one evaluation covering common RMV trial mistakes."
+          }
+        ],
+        "portalAccess": ["Study Guide Book (PDF)", "RMV Mock Exam Papers"]
+      },
+      "standard": {
+        "name": "Standard Package",
+        "shortName": "Standard",
+        "subtitle": "Complete Training",
+        "badge": "Most Popular",
+        "summary": "Comprehensive driving course combining structured city practice, highway driving experience, mock exams, and full portal access.",
+        "idealFor": "First-time drivers seeking balanced theory and real-road confidence.",
+        "durationNote": "Balanced multi-week progression",
+        "highlights": [
+          "Full city, junction & highway training",
+          "Mock theory exams with instant scoring",
+          "All video tutorials & Study Guide PDF",
+          "24/7 Diniru AI Teacher Q&A access"
+        ],
+        "syllabus": [
+          {
+            "title": "Progressive Practical Driving",
+            "detail": "Step-by-step progression from quiet practice roads to busy town traffic."
+          },
+          {
+            "title": "Highway & Night Awareness",
+            "detail": "Safe overtaking, following distances, speed judgment, and merging confidence."
+          },
+          {
+            "title": "Full Theory & Mock Tests",
+            "detail": "Structured RMV past-paper practice with feedback on weak areas."
+          },
+          {
+            "title": "Trial-Day Simulation",
+            "detail": "Complete mock practical trial mirroring official examiner expectations."
+          }
+        ],
+        "portalAccess": [
+          "HD Video Tutorials Library",
+          "RMV Mock Exam Papers",
+          "Study Guide Book (PDF)",
+          "Diniru AI Teacher"
+        ]
+      },
+      "premium": {
+        "name": "Premium Package",
+        "shortName": "Premium",
+        "subtitle": "All-Inclusive Mastery",
+        "badge": "Priority Support",
+        "summary": "End-to-end personalized training with priority scheduling, intensive mock trials, and dedicated guidance right up to test day.",
+        "idealFor": "Busy professionals or nervous beginners wanting extra confidence.",
+        "durationNote": "Flexible priority-booked schedule",
+        "highlights": [
+          "Priority morning, evening & weekend slots",
+          "Extra one-on-one highway & parking sessions",
+          "Dedicated test-day preparation briefing",
+          "Unlimited AI Teacher & full portal access"
+        ],
+        "syllabus": [
+          {
+            "title": "Personalized Assessment Plan",
+            "detail": "Tailored lesson pacing designed around your current comfort level and goals."
+          },
+          {
+            "title": "Defensive & Real-World Driving",
+            "detail": "Heavy traffic anticipation, wet-road caution, hill starts, and tight parking."
+          },
+          {
+            "title": "Multiple Mock Practical Trials",
+            "detail": "Repeat simulated tests until every maneuver feels calm and automatic."
+          },
+          {
+            "title": "Priority Test-Day Guidance",
+            "detail": "Pre-trial warm-up tips, document checklist, and direct instructor support."
+          }
+        ],
+        "portalAccess": [
+          "Priority Instructor Guidance",
+          "HD Video Tutorials Library",
+          "RMV Mock Exam Papers",
+          "Study Guide Book (PDF)",
+          "Diniru AI Teacher"
+        ]
+      }
+    }
+  },
+  "portal": {
+    "eyebrow": "Included Student Platform",
+    "title": "Prepare faster with our digital learning portal.",
+    "description": "Every Diniru student gets a dedicated online dashboard combining practical theory videos, mock exams, our PDF handbook, and instant AI guidance.",
+    "createAccountCta": "Create Free Student Account",
+    "livePreview": "Live Preview",
+    "tabs": {
+      "exams": {
+        "label": "Mock Exam Papers",
+        "shortDesc": "Practice RMV MCQs with instant grading"
+      },
+      "videos": {
+        "label": "Video Tutorials",
+        "shortDesc": "Step-by-step road & maneuver lessons"
+      },
+      "guide": {
+        "label": "Study Guide Book",
+        "shortDesc": "Complete highway code PDF handbook"
+      },
+      "ai": {
+        "label": "AI Theory Teacher",
+        "shortDesc": "24/7 driving rules Q&A assistant"
+      }
+    },
+    "examDemo": {
+      "eyebrow": "Interactive Sample · RMV Written Test",
+      "title": "Try a real practice question",
+      "counter": "Q 01 / 40",
+      "question": "When approaching an unmarked pedestrian crossing where a pedestrian has stepped onto the road, what must you do?",
+      "options": [
+        "Sound the horn and maintain your speed",
+        "Slow down and stop safely to give way",
+        "Overtake the vehicle ahead before the crossing",
+        "Flash headlights to warn the pedestrian to wait"
+      ],
+      "correctPrefix": "Correct answer! ",
+      "wrongPrefix": "Not quite — ",
+      "explanation": "Under Sri Lanka's road rules, drivers must slow down and stop completely to yield to pedestrians crossing at a designated pedestrian crossing.",
+      "reset": "Reset",
+      "hint": "Select an option above to see instant feedback — just like the real portal."
+    },
+    "videosDemo": {
+      "eyebrow": "Curated Lesson Library",
+      "title": "Watch instructor demonstrations anytime",
+      "badge": "HD Streaming",
+      "lessonPrefix": "LESSON 0",
+      "items": [
+        { "title": "Clutch Bite Point & Smooth Hill Starts", "category": "Practical", "duration": "12:40" },
+        { "title": "Understanding Regulatory Road Signs", "category": "Theory", "duration": "09:15" },
+        { "title": "Reverse Parking Step-by-Step Guide", "category": "RMV Trial", "duration": "11:05" },
+        { "title": "Defensive Driving at Busy Junctions", "category": "Safety", "duration": "14:22" }
+      ]
+    },
+    "guideDemo": {
+      "edition": "PDF Edition",
+      "coverSubtitle": "Study Guide",
+      "coverText": "Official theory notes, road signs & Sri Lankan highway code essentials.",
+      "eyebrow": "Always Accessible",
+      "title": "Read online or download for offline revision.",
+      "description": "Review regulatory signs, warning symbols, right-of-way rules, and practical maneuver checklists directly from your phone or laptop.",
+      "points": [
+        "Embedded desktop PDF viewer & mobile reader",
+        "Organized for fast pre-exam revision",
+        "Free download for enrolled students"
+      ]
+    },
+    "aiDemo": {
+      "title": "Diniru AI Teacher",
+      "status": "Available 24/7 inside Student Portal",
+      "q1": "What is the right sequence for starting smoothly on an uphill slope?",
+      "a1": "Keep the handbrake engaged, select 1st gear, and slowly raise the clutch until you feel the bite point (the hood lifts slightly). Apply gentle accelerator, release the handbrake smoothly, and ease off the clutch.",
+      "q2": "Can I ask road sign questions before my written test too?",
+      "a2": "Yes — ask anytime about Sri Lankan traffic signs, roundabouts, stopping distances, or RMV exam tips."
+    }
+  },
+  "process": {
+    "eyebrow": "How It Works",
+    "title": "From beginner to licensed in four clear steps.",
+    "steps": [
+      {
+        "step": "01",
+        "title": "Register & Enroll",
+        "description": "Create your free student account online or call our office to choose the package and schedule that suits you."
+      },
+      {
+        "step": "02",
+        "title": "Theory & AI Prep",
+        "description": "Study road signs with our PDF Guide Book, video tutorials, timed mock exam papers, and Diniru AI Teacher."
+      },
+      {
+        "step": "03",
+        "title": "Dual-Control Practice",
+        "description": "Build real confidence on town roads, slopes, parking bays, and highways alongside RMV-certified instructors."
+      },
+      {
+        "step": "04",
+        "title": "Pass With Confidence",
+        "description": "Complete final mock trials and head into your RMV practical examination fully prepared and stress-free."
+      }
+    ]
+  },
+  "instructors": {
+    "eyebrow": "Certified Faculty",
+    "title": "Meet your instructors.",
+    "description": "Patient, RMV-licensed professionals dedicated to helping you develop calm judgment and lifelong safe driving habits.",
+    "items": {
+      "prabath": {
+        "name": "Mr. Prabath Weerathunga",
+        "role": "Senior Instructor",
+        "experience": "16+ Years",
+        "specialty": "Heavy & Light Vehicles",
+        "bio": "Over 16 years guiding thousands of Sri Lankan students through heavy and light vehicle training with calm, methodical coaching.",
+        "highlights": ["Heavy & Light Classes", "Defensive Driving"]
+      },
+      "nimeshi": {
+        "name": "Mrs. Nimeshi Lakshara",
+        "role": "Practical Expert",
+        "experience": "10+ Years",
+        "specialty": "Beginner & RMV Test Prep",
+        "bio": "Specializes in helping first-time learners overcome road anxiety and master every maneuver tested on RMV exam day.",
+        "highlights": ["Beginner Specialist", "RMV Mock Trials"]
+      }
+    }
+  },
+  "faq": {
+    "eyebrow": "Common Questions",
+    "title": "Everything you need to know before starting.",
+    "description": "Still unsure which package fits best or how to begin? Speak directly with our instructors.",
+    "deskLabel": "Direct Admissions Desk",
+    "items": [
+      {
+        "q": "How do I get access to the online Student Portal?",
+        "a": "Simply register an account on our website. Once our admin team approves your enrollment, you gain access to video tutorials, RMV mock exam papers, the downloadable Study Guide Book (PDF), and the Diniru AI Teacher."
+      },
+      {
+        "q": "Are all training vehicles dual-controlled?",
+        "a": "Yes. Every vehicle in our fleet is equipped with instructor-side safety pedals and undergoes regular servicing so first-time drivers can practice safely and confidently."
+      },
+      {
+        "q": "Can I choose morning, evening, or weekend lessons?",
+        "a": "Absolutely. We operate seven days a week with flexible time slots designed to fit around school, university lectures, and full-time work."
+      },
+      {
+        "q": "Which package is best for a complete beginner?",
+        "a": "Most first-time drivers choose the Standard Package for its balance of city and highway practicals plus full portal access. If you want extra one-on-one sessions and priority scheduling, the Premium Package is ideal."
+      },
+      {
+        "q": "How do I check current package fees and enroll?",
+        "a": "Fee structures vary based on vehicle classes and training plans. Create your free student account online or call us directly on 047 228 8800 and our team will walk you through current rates and available batch dates."
+      }
+    ]
+  },
+  "cta": {
+    "badge": "Start Your Driving Journey",
+    "title": "Ready to get your license with confidence?",
+    "subtitle": "Join 50,000+ successful Diniru drivers. Create your student account online or call our team to book your first session.",
+    "createAccount": "Create Student Account",
+    "callButton": "Call {{phone}}"
+  },
+  "footer": {
+    "bio": "RMV-certified practical and theory driving education built for calm, confident, and responsible drivers across Sri Lanka.",
+    "trainingTitle": "Training",
+    "whyDiniru": "Why Diniru",
+    "packages": "Packages",
+    "howItWorks": "How It Works",
+    "instructors": "Instructors",
+    "portalTitle": "Student Portal",
+    "studentSignIn": "Student Sign In",
+    "createAccount": "Create Account",
+    "mockExamsVideos": "Mock Exams & Videos",
+    "commonQuestions": "Common Questions",
+    "contactTitle": "Contact",
+    "rights": "© {{year}} Diniru Driving School. All rights reserved.",
+    "badge": "RMV Certified Driver Training · Established 2010"
+  },
+  "router": {
+    "accessDeniedTitle": "Access Denied",
+    "accessDeniedDesc": "You do not have permission to view this page."
+  },
+  "auth": {
+    "backToHome": "Back to Home",
+    "login": {
+      "welcome": "Welcome Back",
+      "subtitle": "Sign in to access your student dashboard",
+      "or": "OR",
+      "emailLabel": "EMAIL ADDRESS",
+      "emailPlaceholder": "student@example.com",
+      "passwordLabel": "PASSWORD",
+      "forgotPassword": "Forgot Password?",
+      "submit": "SIGN IN",
+      "newHere": "New to Diniru Driving School?",
+      "registerLink": "Register here",
+      "requiredAlert": "All fields are required!",
+      "failedAlert": "Login failed!",
+      "googleFailedAlert": "Google Sign-In was unsuccessful. Please try again."
+    },
+    "register": {
+      "tagline": "Driving Training School",
+      "completeProfile": "Complete Profile",
+      "createAccount": "Create Account",
+      "googleSubtitle": "Google account linked! Please fill out the remaining details.",
+      "defaultSubtitle": "Join our student portal to manage your lessons.",
+      "fullName": "Full Name",
+      "fullNamePlaceholder": "John Doe",
+      "email": "Email Address",
+      "emailPlaceholder": "student@example.com",
+      "phone": "Phone Number",
+      "phonePlaceholder": "0771234567",
+      "nic": "NIC Number",
+      "nicPlaceholder": "200112345678 or 991234567V",
+      "address": "Home Address",
+      "addressPlaceholder": "No. 45, Temple Road, Sooriyawewa",
+      "password": "Password",
+      "confirmPassword": "Confirm Password",
+      "submit": "Register & Save",
+      "haveAccount": "Already have an Account?",
+      "loginLink": "Login",
+      "requiredAlert": "All fields are required!",
+      "mismatchAlert": "Passwords do not match!",
+      "successAlert": "Registration successful!",
+      "failedAlert": "Registration failed!"
+    }
+  },
+  "student": {
+    "tabs": {
+      "videos": "Videos",
+      "exams": "Exams",
+      "guideBook": "Guide Book"
+    },
+    "askAiShort": "Ask AI",
+    "askAiTeacher": "Ask AI Teacher",
+    "aiPanel": {
+      "title": "AI Instructor",
+      "live": "Live",
+      "assistantName": "Diniru AI Assistant",
+      "promptHint": "Ask any driving or rules question right now.",
+      "suggestions": [
+        "What is a double yellow line?",
+        "School zone speed limit?"
+      ],
+      "placeholder": "Ask a question…",
+      "offline": "AI Teacher is currently offline. Please try again later."
+    },
+    "sidebar": {
+      "portal": "STUDENT PORTAL",
+      "navigation": "Navigation",
+      "videos": "Video Tutorials",
+      "exams": "Exam Papers",
+      "guide": "Study Guide Book",
+      "aiTeacher": "AI Teacher",
+      "studentFallback": "Student",
+      "approved": "Approved",
+      "pending": "Pending"
+    }
+  },
+  "videos": {
+    "headerTitle": "Video Tutorials",
+    "headerDesc": "Watch and learn your driving lessons",
+    "noUrl": "No Video URL Available",
+    "openYoutube": "Open on YouTube ↗"
+  },
+  "exams": {
+    "headerTitle": "Theory Exam Papers",
+    "headerDesc": "Practice Sri Lankan road rules exam papers",
+    "takingDesc": "Answer all questions carefully",
+    "pendingBanner": "Your account is pending admin approval. Exam access is restricted.",
+    "accessDeniedAlert": "Access Denied! Your account is pending admin approval to attempt exam papers.",
+    "fallbackTitle": "Driving Theory Paper",
+    "cardDesc": "Prepare yourself for the final exam by attending this model paper.",
+    "startExam": "Start Exam →",
+    "questionsAvailable": "{{count}} Questions Available",
+    "signAlt": "Question {{num}} Sign",
+    "answeredCount": "{{answered}} / {{total}} Answered",
+    "submitAnswers": "Submit Answers",
+    "answerAllAlert": "Please answer all questions before submitting!",
+    "evaluatedTitle": "Exam Evaluated!",
+    "evaluatedDesc": "Your performance result",
+    "passed": "✓ Passed",
+    "failed": "✕ Failed",
+    "backToPapers": "Back to Exam Papers"
+  },
+  "studyGuide": {
+    "headerTitle": "Diniru Driving School - Study Guide",
+    "headerDesc": "Read your theory book and highway code guidelines",
+    "pdfLabel": "Diniru Theory Book (PDF)",
+    "downloadPdf": "Download PDF",
+    "mobileTitle": "Read on your Mobile Device",
+    "mobileDesc": "Mobile browsers restrict embedded PDF viewing. Tap below to download or view full-screen safely.",
+    "openFullBook": "Open Full Book ↗",
+    "iframeTitle": "Diniru Driving School Study Book"
+  },
+  "admin": {
+    "panelTitle": "Admin Panel",
+    "tabs": {
+      "students": "Manage Students",
+      "trainingStudents": "Training Trainees",
+      "addVideo": "Upload Video",
+      "addExam": "Add Exam Paper"
+    },
+    "students": {
+      "title": "Student Profiles & Dynamic Billing",
+      "subtitle": "Allocate individual tuition fees, process custom collection instances, and view remaining balances in real-time.",
+      "searchPlaceholder": "Enter Student ID (e.g. DDS260001), NIC, or Phone Number...",
+      "notFound": "No student record found with provided inputs.",
+      "profileDetails": "Student Profile Details ({{id}})",
+      "noId": "No ID",
+      "approvedAccess": "APPROVED ACCESS",
+      "pendingVerification": "PENDING VERIFICATION",
+      "fullName": "Student Full Name",
+      "email": "Email Address",
+      "nic": "NIC Number",
+      "phone": "Phone Number",
+      "address": "Residential Address",
+      "totalFee": "Total Assigned Fee",
+      "notConfigured": "Not Configured",
+      "remainingBalance": "Remaining Balance Due",
+      "examDate": "Current Scheduled Exam Date",
+      "notScheduled": "Not Scheduled Yet",
+      "ledgerTitle": "Payment Collection Ledger History",
+      "status": "Status:",
+      "receiptCol": "Receipt Instance",
+      "amountCol": "Amount Paid",
+      "dateCol": "Settled Date",
+      "statusCol": "Status",
+      "paymentTxn": "Payment Transaction #{{num}}",
+      "noPayments": "No payment collection occurrences found for this trainee.",
+      "authTitle": "Access Authorization",
+      "authDesc": "Approve this profile to grant access for attempting dynamic model exam papers.",
+      "processingApproval": "Processing Approval...",
+      "accountApproved": "✓ Account Approved",
+      "approveNow": "Approve Account Now",
+      "approveSuccess": "Student account approved successfully!",
+      "approveFailed": "Failed to approve student account. Please try again.",
+      "step1Title": "Step 1: Assign Course Fee",
+      "step1Desc": "Specify the full package fee for this student profile before capturing incremental payments.",
+      "feePlaceholder": "e.g., 30000",
+      "setTotalFee": "Set Total Fee Structure",
+      "feeSetSuccess": "Total course fee allocated successfully!",
+      "feeSetFailed": "Failed to configure total course fee.",
+      "collectTitle": "Capture Student Payment",
+      "fullyPaid": "This student has settled the full amount!",
+      "enterPaidAmount": "Enter Paid Amount (Rs.)",
+      "maxPlaceholder": "Max Rs. {{amount}}",
+      "submitCash": "Submit Collected Cash Amount",
+      "paymentAdded": "Payment of Rs. {{amount}} added successfully!",
+      "paymentFailed": "Failed to process payment collection.",
+      "scheduleTitle": "Schedule Theory Exam",
+      "updateSchedule": "Update Exam Schedule",
+      "examDateSuccess": "Exam Date updated successfully!",
+      "examDateFailed": "Failed to update Exam Date."
+    },
+    "training": {
+      "title": "Practical Training Trainees",
+      "subtitle": "Students whose theory examination dates were scheduled over 2 months ago and are now fully eligible to start vehicle practical sessions.",
+      "loading": "Loading eligible trainees list...",
+      "colId": "Student ID",
+      "colName": "Full Name",
+      "colNic": "NIC Number",
+      "colPhone": "Phone Number",
+      "colExamDate": "Theory Exam Date",
+      "colPracticalDate": "Practical Start Date",
+      "colStatus": "Billing Status",
+      "deletedUser": "Deleted User",
+      "emptyTitle": "No trainees are currently active or eligible for training sessions.",
+      "emptyDesc": "Students will automatically appear here exactly 2 months after their configured theory exam schedule."
+    },
+    "uploadVideo": {
+      "title": "Upload Driving Tutorial",
+      "subtitle": "Publish a new clip to the student video feed library, or manage existing videos.",
+      "clipTitle": "Video Clip Title",
+      "clipTitlePlaceholder": "e.g., How to do a Perfect Parallel Parking",
+      "description": "Detailed Description",
+      "descriptionPlaceholder": "Provide brief steps or guidelines about the tutorial video clip...",
+      "videoUrl": "YouTube Video Link URL",
+      "videoUrlPlaceholder": "e.g., https://www.youtube.com/watch?v=...",
+      "category": "Lesson Category Tag",
+      "categories": {
+        "PRACTICAL": "Practical Test Tips",
+        "THEORY": "Theory Lessons",
+        "ROAD_RULES": "Road Rules & Signs"
+      },
+      "publishBtn": "Publish Clip",
+      "addSuccess": "Driving tutorial added successfully!",
+      "addFailed": "Failed to add video. Please try again.",
+      "listTitle": "Uploaded Videos",
+      "loading": "Loading videos...",
+      "empty": "No videos uploaded yet.",
+      "colTitle": "Title",
+      "colCategory": "Category",
+      "colUrl": "URL",
+      "colAction": "Action",
+      "deleteConfirm": "Are you sure you want to delete this video?",
+      "deleteSuccess": "Video deleted successfully.",
+      "deleteFailed": "Failed to delete video."
+    },
+    "addExam": {
+      "title": "Create Theory Exam Paper",
+      "subtitle": "Build a dynamic MCQ evaluation structure with answers for student access, or manage existing papers.",
+      "paperTitle": "Exam Paper Title",
+      "paperTitlePlaceholder": "e.g., Light Vehicle Theory Test - 01",
+      "stackTitle": "MCQ Questions Stack",
+      "questionLabel": "Question Statement",
+      "questionPlaceholder": "Type the question here...",
+      "imageUrlLabel": "Traffic Sign Image URL",
+      "optional": "(Optional)",
+      "imageUrlPlaceholder": "e.g., https://your-storage.com/signs/u-turn.png",
+      "optionLabel": "Option {{num}}",
+      "optionPlaceholder": "Answer choice {{num}}",
+      "correctLabel": "Correct Answer Index",
+      "correctOption": "Option {{num}} is correct",
+      "addQuestion": "Add Question",
+      "publishBtn": "Publish Exam Paper",
+      "publishSuccess": "Exam Paper created and published successfully!",
+      "publishFailed": "Failed to publish exam. Please try again.",
+      "listTitle": "Published Exam Papers",
+      "loading": "Loading exam papers...",
+      "empty": "No exam papers published yet.",
+      "colTitle": "Title",
+      "colQuestions": "Questions",
+      "colAction": "Action",
+      "questionsCount": "{{count}} questions",
+      "deleteConfirm": "Are you sure you want to delete this exam paper?",
+      "deleteSuccess": "Exam paper deleted successfully.",
+      "deleteFailed": "Failed to delete exam paper."
+    },
+    "paymentStatuses": {
+      "COMPLETED": "COMPLETED",
+      "PARTIAL": "PARTIAL",
+      "PENDING": "PENDING",
+      "PAID": "PAID"
+    }
+  }
+}

@@ -1,17 +1,19 @@
 import React, { useState } from "react";
-import { FAQS } from "./data";
+import { useTranslation } from "react-i18next";
 import { ChevronDownIcon } from "./Icons";
 
 export default function FaqAccordion() {
+  const { t } = useTranslation();
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const items = t("faq.items", { returnObjects: true }) as { q: string; a: string }[];
 
   return (
     <div className="space-y-3">
-      {FAQS.map((item, idx) => {
+      {items.map((item, idx) => {
         const isOpen = openIndex === idx;
         return (
           <div
-            key={item.q}
+            key={idx}
             className={`rounded-2xl border transition-colors ${
               isOpen
                 ? "bg-white border-brand-600/30 shadow-sm"

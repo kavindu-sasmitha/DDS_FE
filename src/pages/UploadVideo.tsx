@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import api from "../service/api";
 
 export default function UploadVideo() {
+  const { t } = useTranslation();
   const [videoForm, setVideoForm] = useState({
     title: "",
     description: "",
@@ -37,7 +39,7 @@ export default function UploadVideo() {
     setVideoSuccess("");
     try {
       await api.post("/videos/add", videoForm);
-      setVideoSuccess("Driving tutorial added successfully! 🚀");
+      setVideoSuccess(t("admin.uploadVideo.addSuccess"));
       setVideoForm({
         title: "",
         description: "",
@@ -47,22 +49,22 @@ export default function UploadVideo() {
       fetchVideos(); // ලැයිස්තුව refresh කරනවා
     } catch (err) {
       console.error(err);
-      alert("Failed to add video. Please try again.");
+      alert(t("admin.uploadVideo.addFailed"));
     }
   };
 
   // Delete Video (Updated to match Backend Route: /delete/:id)
   const handleDeleteVideo = async (videoId: string) => {
-    if (!window.confirm("Are you sure you want to delete this video?")) return;
+    if (!window.confirm(t("admin.uploadVideo.deleteConfirm"))) return;
     try {
       // Backend එකේ route එක /delete/:id නිසා path එක නිවැරදි කරා
       await api.delete(`/videos/delete/${videoId}`);
-      setDeleteSuccess("Video deleted successfully.");
+      setDeleteSuccess(t("admin.uploadVideo.deleteSuccess"));
       fetchVideos(); // මකපු ගමන් අලුත් ලැයිස්තුව ලෝඩ් කරනවා
       setTimeout(() => setDeleteSuccess(""), 3000);
     } catch (err: any) {
       console.error(err);
-      alert(err.response?.data?.message || "Failed to delete video.");
+      alert(err.response?.data?.message || t("admin.uploadVideo.deleteFailed"));
     }
   };
 
@@ -70,10 +72,10 @@ export default function UploadVideo() {
     <div className="max-w-4xl">
       <div className="mb-6">
         <h1 className="text-3xl font-extrabold text-gray-900">
-          Upload Driving Tutorial
+          {t("admin.uploadVideo.title")}
         </h1>
         <p className="text-gray-500 text-sm mt-1">
-          Publish a new clip to the student video feed library, or manage existing videos.
+          {t("admin.uploadVideo.subtitle")}
         </p>
       </div>
 
@@ -87,7 +89,7 @@ export default function UploadVideo() {
         <form onSubmit={handleAddVideo} className="space-y-4 text-xs">
           <div>
             <label className="block text-gray-600 font-semibold mb-1">
-              Video Clip Title
+              {t("admin.uploadVideo.clipTitle")}
             </label>
             <input
               type="text"
@@ -96,13 +98,13 @@ export default function UploadVideo() {
               onChange={(e) =>
                 setVideoForm({ ...videoForm, title: e.target.value })
               }
-              placeholder="e.g., How to do a Perfect Parallel Parking"
+              placeholder={t("admin.uploadVideo.clipTitlePlaceholder")}
               className="w-full border border-gray-200 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-slate-800 focus:outline-none"
             />
           </div>
           <div>
             <label className="block text-gray-600 font-semibold mb-1">
-              Detailed Description
+              {t("admin.uploadVideo.description")}
             </label>
             <textarea
               rows={3}
@@ -111,13 +113,13 @@ export default function UploadVideo() {
               onChange={(e) =>
                 setVideoForm({ ...videoForm, description: e.target.value })
               }
-              placeholder="Provide brief steps or guidelines about the tutorial video clip..."
+              placeholder={t("admin.uploadVideo.descriptionPlaceholder")}
               className="w-full border border-gray-200 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-slate-800 focus:outline-none"
             />
           </div>
           <div>
             <label className="block text-gray-600 font-semibold mb-1">
-              YouTube Video Link URL
+              {t("admin.uploadVideo.videoUrl")}
             </label>
             <input
               type="url"
@@ -126,13 +128,13 @@ export default function UploadVideo() {
               onChange={(e) =>
                 setVideoForm({ ...videoForm, videoUrl: e.target.value })
               }
-              placeholder="e.g., https://www.youtube.com/watch?v=..."
+              placeholder={t("admin.uploadVideo.videoUrlPlaceholder")}
               className="w-full border border-gray-200 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-slate-800 focus:outline-none"
             />
           </div>
           <div>
             <label className="block text-gray-600 font-semibold mb-1">
-              Lesson Category Tag
+              {t("admin.uploadVideo.category")}
             </label>
             <select
               value={videoForm.category}
@@ -141,16 +143,16 @@ export default function UploadVideo() {
               }
               className="w-full border border-gray-200 rounded-xl px-4 py-2.5 bg-white focus:ring-2 focus:ring-slate-800 focus:outline-none"
             >
-              <option value="PRACTICAL">Practical Test Tips</option>
-              <option value="THEORY">Theory Lessons</option>
-              <option value="ROAD_RULES">Road Rules & Signs</option>
+              <option value="PRACTICAL">{t("admin.uploadVideo.categories.PRACTICAL")}</option>
+              <option value="THEORY">{t("admin.uploadVideo.categories.THEORY")}</option>
+              <option value="ROAD_RULES">{t("admin.uploadVideo.categories.ROAD_RULES")}</option>
             </select>
           </div>
           <button
             type="submit"
             className="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 rounded-xl transition text-xs mt-4 shadow-md"
           >
-            Publish Clip
+            {t("admin.uploadVideo.publishBtn")}
           </button>
         </form>
       </div>
@@ -158,7 +160,7 @@ export default function UploadVideo() {
       {/* Existing Videos List with Delete */}
       <div>
         <h2 className="text-xl font-bold text-gray-800 mb-4">
-          Uploaded Videos
+          {t("admin.uploadVideo.listTitle")}
         </h2>
         {deleteSuccess && (
           <div className="text-green-700 bg-green-50 border border-green-200 p-2.5 rounded-xl mb-4 text-xs font-semibold">
@@ -167,21 +169,21 @@ export default function UploadVideo() {
         )}
         {loading ? (
           <div className="text-center py-6 text-xs text-gray-500 animate-pulse">
-            Loading videos...
+            {t("admin.uploadVideo.loading")}
           </div>
         ) : videos.length === 0 ? (
           <div className="text-center py-8 bg-white border border-dashed border-gray-200 rounded-2xl">
-            <p className="text-gray-500 text-xs">No videos uploaded yet.</p>
+            <p className="text-gray-500 text-xs">{t("admin.uploadVideo.empty")}</p>
           </div>
         ) : (
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-gray-100 bg-gray-50">
-                  <th className="p-3 font-semibold text-gray-600">Title</th>
-                  <th className="p-3 font-semibold text-gray-600">Category</th>
-                  <th className="p-3 font-semibold text-gray-600">URL</th>
-                  <th className="p-3 font-semibold text-gray-600 text-right">Action</th>
+                  <th className="p-3 font-semibold text-gray-600">{t("admin.uploadVideo.colTitle")}</th>
+                  <th className="p-3 font-semibold text-gray-600">{t("admin.uploadVideo.colCategory")}</th>
+                  <th className="p-3 font-semibold text-gray-600">{t("admin.uploadVideo.colUrl")}</th>
+                  <th className="p-3 font-semibold text-gray-600 text-right">{t("admin.uploadVideo.colAction")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
@@ -192,7 +194,7 @@ export default function UploadVideo() {
                     </td>
                     <td className="p-3">
                       <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold">
-                        {video.category}
+                        {t(`admin.uploadVideo.categories.${video.category}`, { defaultValue: video.category })}
                       </span>
                     </td>
                     <td className="p-3 text-gray-500 truncate max-w-[200px]">
@@ -210,7 +212,7 @@ export default function UploadVideo() {
                         onClick={() => handleDeleteVideo(video._id)}
                         className="bg-red-50 hover:bg-red-100 text-red-600 font-bold px-3 py-1.5 rounded-lg transition text-[10px]"
                       >
-                        Delete
+                        {t("common.delete")}
                       </button>
                     </td>
                   </tr>
