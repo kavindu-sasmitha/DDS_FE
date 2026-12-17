@@ -107,6 +107,13 @@ export default function AdminDashboard() {
   const [loadingTraining, setLoadingTraining] = useState(false);
   const [traineeFilter, setTraineeFilter] = useState("");
 
+  // All Students Directory State (split into Pending & Approved)
+  const [pendingStudents, setPendingStudents] = useState<StudentRecord[]>([]);
+  const [approvedStudents, setApprovedStudents] = useState<StudentRecord[]>([]);
+  const [loadingDirectory, setLoadingDirectory] = useState(false);
+  const [directoryError, setDirectoryError] = useState("");
+  const [approvingUserId, setApprovingUserId] = useState<string | null>(null);
+
   const fetchOverviewCounts = useCallback(() => {
     api
       .get("/videos/get-all?page=1&limit=1")
@@ -140,18 +147,39 @@ export default function AdminDashboard() {
       .finally(() => setLoadingTraining(false));
   }, []);
 
+  const fetchStudentsDirectory = useCallback(() => {
+    setLoadingDirectory(true);
+    setDirectoryError("");
+    api
+      .get("/admin/students")
+      .then((res) => {
+        const data = res.data?.data;
+        setApprovedStudents(data?.approved || []);
+        setPendingStudents(data?.pending || []);
+      })
+      .catch((err: unknown) => {
+        console.error("Error fetching students directory:", err);
+        setDirectoryError(
+          getErrorMessage(err, t("admin.students.directory.loadFailed"))
+        );
+      })
+      .finally(() => setLoadingDirectory(false));
+  }, [t]);
+
   useEffect(() => {
     fetchTrainingStudents();
     fetchOverviewCounts();
-  }, [fetchTrainingStudents, fetchOverviewCounts]);
+    fetchStudentsDirectory();
+  }, [fetchTrainingStudents, fetchOverviewCounts, fetchStudentsDirectory]);
 
   useEffect(() => {
     if (adminTab === "trainingStudents") {
       fetchTrainingStudents();
     } else if (adminTab === "students") {
       fetchOverviewCounts();
+      fetchStudentsDirectory();
     }
-  }, [adminTab, fetchTrainingStudents, fetchOverviewCounts]);
+  }, [adminTab, fetchTrainingStudents, fetchOverviewCounts, fetchStudentsDirectory]);
 
   const executeStudentSearch = async (query: string) => {
     const trimmed = query.trim();
@@ -193,6 +221,33 @@ export default function AdminDashboard() {
     setSearchQuery(student.studentId || student.nicNumber || "");
     setSearchError("");
     setAdminTab("students");
+    fetchStudentsDirectory();
+  };
+
+  const handleQuickApprove = async (student: StudentRecord) => {
+    const uid = student.userId?._id;
+    if (!uid) return;
+    setApprovingUserId(uid);
+    try {
+      await api.post(`/admin/approve/${uid}`, {});
+      setPendingStudents((prev) => prev.filter((s) => s.userId?._id !== uid));
+      setApprovedStudents((prev) => [
+        {
+          ...student,
+          userId: { ...student.userId, approved: true },
+        },
+        ...prev,
+      ]);
+      if (studentData?.userId?._id === uid) {
+        setStudentData((prev) =>
+          prev ? { ...prev, userId: { ...prev.userId, approved: true } } : prev
+        );
+      }
+    } catch {
+      alert(t("admin.students.approveFailed"));
+    } finally {
+      setApprovingUserId(null);
+    }
   };
 
   const handleClearSearch = () => {
@@ -218,6 +273,7 @@ export default function AdminDashboard() {
       setStudentData((prev) =>
         prev ? { ...prev, userId: { ...prev.userId, approved: true } } : prev
       );
+      fetchStudentsDirectory();
     } catch {
       alert(t("admin.students.approveFailed"));
     } finally {
@@ -248,6 +304,7 @@ export default function AdminDashboard() {
           : prev
       );
       setInitTotalFee(0);
+      fetchStudentsDirectory();
     } catch (err: unknown) {
       alert(getErrorMessage(err, t("admin.students.feeSetFailed")));
     }
@@ -282,6 +339,7 @@ export default function AdminDashboard() {
           : prev
       );
       setCustomPayAmount(0);
+      fetchStudentsDirectory();
     } catch (err: unknown) {
       alert(getErrorMessage(err, t("admin.students.paymentFailed")));
     }
@@ -310,6 +368,7 @@ export default function AdminDashboard() {
       );
       setNewExamDate("");
       fetchTrainingStudents();
+      fetchStudentsDirectory();
     } catch {
       alert(t("admin.students.examDateFailed"));
     }
@@ -334,6 +393,21 @@ export default function AdminDashboard() {
       student.userId?.phoneNumber,
     ].some((field) => field?.toLowerCase().includes(q));
   });
+
+  const matchesDirectoryQuery = (student: StudentRecord): boolean => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return [
+      student.studentId,
+      student.userId?.name,
+      student.userId?.email,
+      student.nicNumber,
+      student.userId?.phoneNumber,
+    ].some((field) => field?.toLowerCase().includes(q));
+  };
+
+  const visiblePendingStudents = pendingStudents.filter(matchesDirectoryQuery);
+  const visibleApprovedStudents = approvedStudents.filter(matchesDirectoryQuery);
 
   const navItems: { id: AdminTab; label: string; icon: React.ReactNode; badge?: number }[] = [
     {
@@ -749,92 +823,306 @@ export default function AdminDashboard() {
                 )}
               </div>
 
-              {/* Pre-search Structured Empty State */}
+              {/* Dual Student Directory Tables (Pending & Approved) */}
               {!studentData && !searching && (
-                <div className="bg-white rounded-3xl border border-slate-200/85 p-8 sm:p-10 shadow-[0_2px_12px_rgba(6,40,26,0.03)]">
-                  <div className="max-w-xl mx-auto text-center">
-                    <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-50 border border-emerald-200/80 text-brand-700 flex items-center justify-center mb-5">
-                      <svg className="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                        <circle cx="11" cy="11" r="8" />
-                        <path d="m21 21-4.3-4.3" />
-                      </svg>
-                    </div>
-                    <h2 className="font-display text-xl font-bold text-ink">
-                      {t("admin.students.emptyStateTitle")}
-                    </h2>
-                    <p className="text-sm text-slate-500 mt-2 leading-relaxed">
-                      {t("admin.students.emptyStateDesc")}
-                    </p>
-                  </div>
-
-                  <div className="grid sm:grid-cols-3 gap-4 mt-9">
-                    <div className="p-5 rounded-2xl bg-canvas border border-slate-200/70">
-                      <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 text-brand-700 flex items-center justify-center mb-3 shadow-xs">
-                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <path d="M12 3 4 6.5V11c0 5 3.4 9.5 8 10 4.6-.5 8-5 8-10V6.5L12 3Z" />
-                          <path d="m9 12 2 2 4-4" />
-                        </svg>
-                      </div>
-                      <h3 className="font-display text-sm font-bold text-ink">
-                        {t("admin.students.emptyCards.approveTitle")}
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                        {t("admin.students.emptyCards.approveDesc")}
-                      </p>
+                <div className="space-y-6">
+                  {/* Action Toolbar */}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                        {t("admin.students.directory.pendingTitle")}:{" "}
+                        <span className="font-mono font-bold tabular-nums">
+                          {pendingStudents.length}
+                        </span>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-brand-700 border border-emerald-200 font-semibold">
+                        <span className="w-1.5 h-1.5 rounded-full bg-brand-600" />
+                        {t("admin.students.directory.approvedTitle")}:{" "}
+                        <span className="font-mono font-bold tabular-nums">
+                          {approvedStudents.length}
+                        </span>
+                      </span>
                     </div>
 
-                    <div className="p-5 rounded-2xl bg-canvas border border-slate-200/70">
-                      <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 text-brand-700 flex items-center justify-center mb-3 shadow-xs">
-                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <rect x="2" y="5" width="20" height="14" rx="2" />
-                          <line x1="2" y1="10" x2="22" y2="10" />
-                        </svg>
-                      </div>
-                      <h3 className="font-display text-sm font-bold text-ink">
-                        {t("admin.students.emptyCards.billingTitle")}
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                        {t("admin.students.emptyCards.billingDesc")}
-                      </p>
-                    </div>
-
-                    <div className="p-5 rounded-2xl bg-canvas border border-slate-200/70">
-                      <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 text-brand-700 flex items-center justify-center mb-3 shadow-xs">
-                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <rect x="3" y="4" width="18" height="18" rx="2" />
-                          <line x1="16" y1="2" x2="16" y2="6" />
-                          <line x1="8" y1="2" x2="8" y2="6" />
-                          <line x1="3" y1="10" x2="21" y2="10" />
-                        </svg>
-                      </div>
-                      <h3 className="font-display text-sm font-bold text-ink">
-                        {t("admin.students.emptyCards.scheduleTitle")}
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                        {t("admin.students.emptyCards.scheduleDesc")}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => selectTab("registerStudent")}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition-colors cursor-pointer"
-                    >
-                      + {t("admin.register.quickCta")}
-                    </button>
-                    {trainingStudents.length > 0 && (
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => selectTab("trainingStudents")}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-brand-700 border border-emerald-200/80 text-xs font-semibold transition-colors cursor-pointer"
+                        onClick={fetchStudentsDirectory}
+                        disabled={loadingDirectory}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60"
                       >
-                        {t("admin.students.viewTraineesShortcut", {
-                          count: trainingStudents.length,
-                        })}
-                        <span>→</span>
+                        <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                          <path d="M3 3v5h5" />
+                          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                          <path d="M16 16h5v5" />
+                        </svg>
+                        {t("admin.students.directory.refresh")}
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => selectTab("registerStudent")}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        + {t("admin.register.quickCta")}
+                      </button>
+                    </div>
+                  </div>
+
+                  {directoryError && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 text-red-700 text-xs font-semibold bg-red-50 border border-red-200 px-5 py-4 rounded-2xl">
+                      <span>{directoryError}</span>
+                      <button
+                        type="button"
+                        onClick={fetchStudentsDirectory}
+                        className="px-3 py-1.5 rounded-lg bg-white border border-red-200 hover:bg-red-100 text-red-700 font-semibold cursor-pointer"
+                      >
+                        {t("admin.students.directory.retry")}
+                      </button>
+                    </div>
+                  )}
+
+                  {/* TABLE 1: Pending Approval Students */}
+                  <div className="bg-white rounded-3xl border border-amber-200/85 overflow-hidden shadow-[0_2px_12px_rgba(6,40,26,0.04)]">
+                    <div className="px-6 py-4 bg-amber-50/60 border-b border-amber-200/60 flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h2 className="font-display text-sm sm:text-base font-bold text-ink flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-amber-500" />
+                          {t("admin.students.directory.pendingTitle")}
+                        </h2>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {t("admin.students.directory.pendingSubtitle")}
+                        </p>
+                      </div>
+                      <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200 tabular-nums">
+                        {visiblePendingStudents.length}
+                      </span>
+                    </div>
+
+                    {loadingDirectory ? (
+                      <div className="px-6 py-10 text-center text-xs font-semibold text-slate-500 animate-pulse">
+                        {t("admin.students.directory.loading")}
+                      </div>
+                    ) : visiblePendingStudents.length === 0 ? (
+                      <div className="px-6 py-10 text-center text-xs font-medium text-slate-400">
+                        {searchQuery.trim() && pendingStudents.length > 0
+                          ? t("admin.students.directory.emptyFilter")
+                          : t("admin.students.directory.emptyPending")}
+                      </div>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-xs">
+                          <thead>
+                            <tr className="bg-canvas text-slate-500 border-b border-slate-100">
+                              <th className="px-6 py-3.5 font-semibold whitespace-nowrap">
+                                {t("admin.students.directory.colId")}
+                              </th>
+                              <th className="px-6 py-3.5 font-semibold whitespace-nowrap">
+                                {t("admin.students.directory.colStudent")}
+                              </th>
+                              <th className="px-6 py-3.5 font-semibold whitespace-nowrap">
+                                {t("admin.students.directory.colNic")}
+                              </th>
+                              <th className="px-6 py-3.5 font-semibold whitespace-nowrap">
+                                {t("admin.students.directory.colPhone")}
+                              </th>
+                              <th className="px-6 py-3.5 font-semibold text-center whitespace-nowrap">
+                                {t("admin.students.directory.colPayment")}
+                              </th>
+                              <th className="px-6 py-3.5 font-semibold text-right whitespace-nowrap">
+                                {t("admin.students.directory.colAction")}
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {visiblePendingStudents.map((student) => {
+                              const uid = student.userId?._id || "";
+                              const isApproving = approvingUserId === uid;
+                              return (
+                                <tr
+                                  key={student._id}
+                                  className="hover:bg-amber-50/30 transition-colors"
+                                >
+                                  <td className="px-6 py-3.5 font-mono font-semibold text-forest-900 whitespace-nowrap">
+                                    {student.studentId || t("common.na")}
+                                  </td>
+                                  <td className="px-6 py-3.5">
+                                    <div className="font-semibold text-ink whitespace-nowrap">
+                                      {student.userId?.name || t("common.na")}
+                                    </div>
+                                    <div className="text-[11px] text-slate-400 truncate max-w-[220px]">
+                                      {student.userId?.email || ""}
+                                    </div>
+                                  </td>
+                                  <td className="px-6 py-3.5 font-mono text-slate-600 whitespace-nowrap">
+                                    {student.nicNumber || t("common.na")}
+                                  </td>
+                                  <td className="px-6 py-3.5 font-mono text-slate-600 whitespace-nowrap">
+                                    {student.userId?.phoneNumber || t("common.na")}
+                                  </td>
+                                  <td className="px-6 py-3.5 text-center whitespace-nowrap">
+                                    <span
+                                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getPaymentBadgeClasses(
+                                        student.paymentStatus
+                                      )}`}
+                                    >
+                                      {t(
+                                        `admin.paymentStatuses.${student.paymentStatus || "PENDING"}`,
+                                        { defaultValue: student.paymentStatus || "PENDING" }
+                                      )}
+                                    </span>
+                                  </td>
+                                  <td className="px-6 py-3.5 text-right whitespace-nowrap">
+                                    <div className="inline-flex items-center gap-2">
+                                      <button
+                                        type="button"
+                                        disabled={isApproving || !uid}
+                                        onClick={() => handleQuickApprove(student)}
+                                        className="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-60"
+                                      >
+                                        {isApproving
+                                          ? t("admin.students.directory.approvingBtn")
+                                          : t("admin.students.directory.approveBtn")}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleInspectTrainee(student)}
+                                        className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition-colors cursor-pointer"
+                                      >
+                                        {t("admin.students.directory.manageBtn")}
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* TABLE 2: Approved Students */}
+                  <div className="bg-white rounded-3xl border border-slate-200/85 overflow-hidden shadow-[0_2px_12px_rgba(6,40,26,0.04)]">
+                    <div className="px-6 py-4 bg-emerald-50/55 border-b border-emerald-200/60 flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h2 className="font-display text-sm sm:text-base font-bold text-ink flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-brand-600" />
+                          {t("admin.students.directory.approvedTitle")}
+                        </h2>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {t("admin.students.directory.approvedSubtitle")}
+                        </p>
+                      </div>
+                      <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-brand-700 border border-emerald-200 tabular-nums">
+                        {visibleApprovedStudents.length}
+                      </span>
+                    </div>
+
+                    {loadingDirectory ? (
+                      <div className="px-6 py-10 text-center text-xs font-semibold text-slate-500 animate-pulse">
+                        {t("admin.students.directory.loading")}
+                      </div>
+                    ) : visibleApprovedStudents.length === 0 ? (
+                      <div className="px-6 py-10 text-center text-xs font-medium text-slate-400">
+                        {searchQuery.trim() && approvedStudents.length > 0
+                          ? t("admin.students.directory.emptyFilter")
+                          : t("admin.students.directory.emptyApproved")}
+                      </div>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-xs">
+                          <thead>
+                            <tr className="bg-canvas text-slate-500 border-b border-slate-100">
+                              <th className="px-6 py-3.5 font-semibold whitespace-nowrap">
+                                {t("admin.students.directory.colId")}
+                              </th>
+                              <th className="px-6 py-3.5 font-semibold whitespace-nowrap">
+                                {t("admin.students.directory.colStudent")}
+                              </th>
+                              <th className="px-6 py-3.5 font-semibold whitespace-nowrap">
+                                {t("admin.students.directory.colNic")}
+                              </th>
+                              <th className="px-6 py-3.5 font-semibold whitespace-nowrap">
+                                {t("admin.students.directory.colPhone")}
+                              </th>
+                              <th className="px-6 py-3.5 font-semibold text-right whitespace-nowrap">
+                                {t("admin.students.directory.colBalance")}
+                              </th>
+                              <th className="px-6 py-3.5 font-semibold text-center whitespace-nowrap">
+                                {t("admin.students.directory.colPayment")}
+                              </th>
+                              <th className="px-6 py-3.5 font-semibold text-right whitespace-nowrap">
+                                {t("admin.students.directory.colAction")}
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {visibleApprovedStudents.map((student) => {
+                              const sFee = student.totalFee || 0;
+                              const sRem =
+                                student.remainingBalance !== undefined
+                                  ? student.remainingBalance
+                                  : sFee;
+                              return (
+                                <tr
+                                  key={student._id}
+                                  className="hover:bg-canvas/70 transition-colors"
+                                >
+                                  <td className="px-6 py-3.5 font-mono font-semibold text-forest-900 whitespace-nowrap">
+                                    {student.studentId || t("common.na")}
+                                  </td>
+                                  <td className="px-6 py-3.5">
+                                    <div className="font-semibold text-ink whitespace-nowrap">
+                                      {student.userId?.name || t("common.na")}
+                                    </div>
+                                    <div className="text-[11px] text-slate-400 truncate max-w-[220px]">
+                                      {student.userId?.email || ""}
+                                    </div>
+                                  </td>
+                                  <td className="px-6 py-3.5 font-mono text-slate-600 whitespace-nowrap">
+                                    {student.nicNumber || t("common.na")}
+                                  </td>
+                                  <td className="px-6 py-3.5 font-mono text-slate-600 whitespace-nowrap">
+                                    {student.userId?.phoneNumber || t("common.na")}
+                                  </td>
+                                  <td className="px-6 py-3.5 text-right font-mono font-semibold tabular-nums whitespace-nowrap">
+                                    {sFee > 0 ? (
+                                      <span className={sRem > 0 ? "text-rose-700" : "text-brand-700"}>
+                                        Rs. {sRem.toLocaleString()}
+                                      </span>
+                                    ) : (
+                                      <span className="text-slate-400">—</span>
+                                    )}
+                                  </td>
+                                  <td className="px-6 py-3.5 text-center whitespace-nowrap">
+                                    <span
+                                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getPaymentBadgeClasses(
+                                        student.paymentStatus
+                                      )}`}
+                                    >
+                                      {t(
+                                        `admin.paymentStatuses.${student.paymentStatus || "PENDING"}`,
+                                        { defaultValue: student.paymentStatus || "PENDING" }
+                                      )}
+                                    </span>
+                                  </td>
+                                  <td className="px-6 py-3.5 text-right whitespace-nowrap">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleInspectTrainee(student)}
+                                      className="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-brand-600 text-brand-700 hover:text-white border border-emerald-200/80 text-[11px] font-semibold transition-colors cursor-pointer"
+                                    >
+                                      {t("admin.students.directory.manageBtn")}
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -842,7 +1130,15 @@ export default function AdminDashboard() {
 
               {/* Loaded Student Workspace */}
               {studentData && (
-                <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                <div className="space-y-4">
+                  <button
+                    type="button"
+                    onClick={handleClearSearch}
+                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                  >
+                    ← {t("admin.students.directory.backToDirectory")}
+                  </button>
+                  <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
                   {/* Left Column */}
                   <div className="xl:col-span-8 space-y-6">
                     {/* Profile Card */}
@@ -1244,6 +1540,7 @@ export default function AdminDashboard() {
                         </button>
                       </form>
                     </div>
+                  </div>
                   </div>
                 </div>
               )}
